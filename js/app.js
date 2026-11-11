@@ -205,6 +205,29 @@ const ASTM_SIEVES = [
   { id: 'mmo', nombre: 'M - Mo (Lavado)', abertura: 0.000, desc: 'Finos perdidos por lavado' }
 ];
 
+// Formato de resultados: fracciones granulométricas y límites de Atterberg se reportan como ENTEROS
+const entStr = v => (v === null || v === undefined || !isFinite(v)) ? "—" : String(Math.round(v));
+function fraccionesEnteras(g) {
+  const v = [g.grava, g.arena, g.finos].map(x => (x === null || x === undefined || !isFinite(x)) ? 0 : x);
+  const base = v.map(Math.floor);
+  let faltan = Math.round(v[0] + v[1] + v[2]) - (base[0] + base[1] + base[2]);
+  const orden = [0, 1, 2].sort((i, j) => (v[j] - base[j]) - (v[i] - base[i]));
+  for (let k = 0; faltan > 0 && k < 3; k++, faltan--) base[orden[k]]++;
+  return { grava: base[0], arena: base[1], finos: base[2] };
+}
+
+// IP = LL − LP con valores enteros (ASTM D4318: LL y LP se reportan enteros y el IP es su diferencia)
+function ipEntero(ll, lp, ip) {
+  const ok = v => v !== null && v !== undefined && isFinite(v);
+  if (ok(ll) && ok(lp)) return Math.round(ll) - Math.round(lp);
+  return ok(ip) ? Math.round(ip) : null;
+}
+function ipClasif(c) {
+  const a = GeoState.ensayos.atterberg;
+  if (!c.manual && a && a.calculado && !a.np && a.ll !== null && a.lp !== null) return ipEntero(a.ll, a.lp, a.ip);
+  return Math.round(c.entrada.ip);
+}
+
 // ESTADO GLOBAL DE LA APLICACIÓN
 const GeoState = {
   proyecto: {
@@ -390,10 +413,10 @@ function initThemeToggle() {
     const currentTheme = document.documentElement.getAttribute("data-theme");
     if (currentTheme === "dark") {
       document.documentElement.removeAttribute("data-theme");
-      icon.textContent = "🌙";
+      icon.textContent = "Oscuro";
     } else {
       document.documentElement.setAttribute("data-theme", "dark");
-      icon.textContent = "☀️";
+      icon.textContent = "Claro";
     }
   });
 }
@@ -462,7 +485,7 @@ function initHumedadEvents() {
 
   document.getElementById("btn-exportar-pdf-humedad").addEventListener("click", () => {
     if (!GeoState.ensayos.humedad.calculado) {
-      alert("Para exportar el informe en PDF, primero ingrese los datos y presione '⚡ Calcular'.");
+      alert("Para exportar el informe en PDF, primero ingrese los datos y presione 'Calcular'.");
       return;
     }
     generarPDFIndividual("humedad");
@@ -684,7 +707,7 @@ function initVolumetricoEvents() {
 
   document.getElementById("btn-exportar-pdf-vol").addEventListener("click", () => {
     if (!GeoState.ensayos.volumetrico.calculado) {
-      alert("Para exportar el informe en PDF, primero ingrese los datos y presione '⚡ Calcular'.");
+      alert("Para exportar el informe en PDF, primero ingrese los datos y presione 'Calcular'.");
       return;
     }
     generarPDFIndividual("volumetrico");
@@ -1018,7 +1041,7 @@ function initGravedadEvents() {
 
   document.getElementById("btn-exportar-pdf-gs").addEventListener("click", () => {
     if (!GeoState.ensayos.gravedad.calculado) {
-      alert("Para exportar el informe en PDF, primero ingrese los datos y presione '⚡ Calcular'.");
+      alert("Para exportar el informe en PDF, primero ingrese los datos y presione 'Calcular'.");
       return;
     }
     generarPDFIndividual("gravedad");
@@ -1242,7 +1265,7 @@ function initDashboardEvents() {
       const algunoCalculado = humedad.calculado || volumetrico.calculado || gravedad.calculado;
 
       if (!algunoCalculado) {
-        alert("Aún no se ha calculado ningún ensayo.\n\nPara emitir el Informe General Consolidado, debe ingresar datos y presionar '⚡ Calcular' en al menos uno de los tres ensayos.");
+        alert("Aún no se ha calculado ningún ensayo.\n\nPara emitir el Informe General Consolidado, debe ingresar datos y presionar 'Calcular' en al menos uno de los tres ensayos.");
         return;
       }
 
@@ -1250,9 +1273,9 @@ function initDashboardEvents() {
       if (!todosCalculados) {
         const confirmacion = confirm(
           "No todos los 3 ensayos han sido calculados aún:\n\n" +
-          `• 01. Humedad: ${humedad.calculado ? '✅ Calculado' : '⏳ Pendiente'}\n` +
-          `• 02. Peso Volumétrico: ${volumetrico.calculado ? '✅ Calculado' : '⏳ Pendiente'}\n` +
-          `• 03. Gravedad Específica: ${gravedad.calculado ? '✅ Calculado' : '⏳ Pendiente'}\n\n` +
+          `• 01. Humedad: ${humedad.calculado ? 'Calculado' : 'Pendiente'}\n` +
+          `• 02. Peso Volumétrico: ${volumetrico.calculado ? 'Calculado' : 'Pendiente'}\n` +
+          `• 03. Gravedad Específica: ${gravedad.calculado ? 'Calculado' : 'Pendiente'}\n\n` +
           "¿Desea generar el Informe General Consolidado incluyendo los ensayos disponibles?"
         );
         if (!confirmacion) return;
@@ -1313,9 +1336,9 @@ function updateDashboardPills() {
     }
   };
 
-  setBadge("pill-summary-humedad", humedad.calculado, `01. Humedad: ${humedad.calculado ? '✅' : '⏳'}`);
-  setBadge("pill-summary-vol", volumetrico.calculado, `02. Volumétrico: ${volumetrico.calculado ? '✅' : '⏳'}`);
-  setBadge("pill-summary-gs", gravedad.calculado, `03. Gs: ${gravedad.calculado ? '✅' : '⏳'}`);
+  setBadge("pill-summary-humedad", humedad.calculado, `01. Humedad: ${humedad.calculado ? 'Calculado' : 'Pendiente'}`);
+  setBadge("pill-summary-vol", volumetrico.calculado, `02. Volumétrico: ${volumetrico.calculado ? 'Calculado' : 'Pendiente'}`);
+  setBadge("pill-summary-gs", gravedad.calculado, `03. Gs: ${gravedad.calculado ? 'Calculado' : 'Pendiente'}`);
 
   const setCardBadge = (elId, status) => {
     const el = document.getElementById(elId);
@@ -1331,14 +1354,14 @@ function updateDashboardPills() {
 
   // Ensayos 04, 05 y 06 (tarjetas con su propio resumen)
   const { granulometria, clasificacion, atterberg, proctor } = GeoState.ensayos;
-  setBadge("pill-summary-granu", granulometria.calculado, `04. Granulometría: ${granulometria.calculado ? '✅' : '⏳'}`);
-  setBadge("pill-summary-att", atterberg.calculado, `05. Atterberg: ${atterberg.calculado ? '✅' : '⏳'}`);
-  setBadge("pill-summary-cls", clasificacion.calculado, `06. Clasificación: ${clasificacion.calculado ? '✅' : '⏳'}`);
-  setBadge("pill-summary-pro", proctor.calculado, `07. Proctor: ${proctor.calculado ? '✅' : '⏳'}`);
+  setBadge("pill-summary-granu", granulometria.calculado, `04. Granulometría: ${granulometria.calculado ? 'Calculado' : 'Pendiente'}`);
+  setBadge("pill-summary-att", atterberg.calculado, `05. Atterberg: ${atterberg.calculado ? 'Calculado' : 'Pendiente'}`);
+  setBadge("pill-summary-cls", clasificacion.calculado, `06. Clasificación: ${clasificacion.calculado ? 'Calculado' : 'Pendiente'}`);
+  setBadge("pill-summary-pro", proctor.calculado, `07. Proctor: ${proctor.calculado ? 'Calculado' : 'Pendiente'}`);
 
   const setCheck = (elId, status, text) => {
     const el = document.getElementById(elId);
-    if (el) el.textContent = `${status ? "✅" : "⏳"} ${text}`;
+    if (el) el.textContent = `${status ? "Calculado" : "Pendiente"} ${text}`;
   };
   setCheck("check-humedad", humedad.calculado, "Humedad por secado");
   setCheck("check-vol", volumetrico.calculado, "Densidad y pesos volumétricos");
@@ -1447,7 +1470,7 @@ function initDashboardLab2Events() {
     btnExportar.addEventListener("click", () => {
       const g = GeoState.ensayos.granulometria;
       if (!g.calculado) {
-        alert("Para emitir el Informe General de Laboratorio 2, primero ingrese las pesadas y presione '⚡ Calcular Granulometría'.");
+        alert("Para emitir el Informe General de Laboratorio 2, primero ingrese las pesadas y presione 'Calcular Granulometría'.");
         return;
       }
       generarPDFConsolidadoLab2();
@@ -1483,15 +1506,15 @@ function updateDashboardLab2Summary() {
     }
   };
 
-  setBadge("pill-lab2-tamizado", g.calculado, `Tamizado: ${g.calculado ? '✅' : '⏳'}`);
-  setBadge("pill-lab2-curva", g.calculado, `Curva: ${g.calculado ? '✅' : '⏳'}`);
+  setBadge("pill-lab2-tamizado", g.calculado, `Tamizado: ${g.calculado ? 'Calculado' : 'Pendiente'}`);
+  setBadge("pill-lab2-curva", g.calculado, `Curva: ${g.calculado ? 'Calculado' : 'Pendiente'}`);
 
   const checkLavado = document.getElementById("check-lab2-lavado");
-  if (checkLavado) checkLavado.textContent = g.calculado ? "✅ Tamizado con lavado en malla N°200" : "⏳ Tamizado con lavado en malla N°200";
+  if (checkLavado) checkLavado.textContent = g.calculado ? "[✓] Tamizado con lavado en malla N°200" : "[ ] Tamizado con lavado en malla N°200";
   const checkCurva = document.getElementById("check-lab2-curva");
-  if (checkCurva) checkCurva.textContent = g.calculado ? "✅ Curva granulométrica semilogarítmica" : "⏳ Curva granulométrica semilogarítmica";
+  if (checkCurva) checkCurva.textContent = g.calculado ? "[✓] Curva granulométrica semilogarítmica" : "[ ] Curva granulométrica semilogarítmica";
   const checkGrad = document.getElementById("check-lab2-gradacion");
-  if (checkGrad) checkGrad.textContent = g.calculado ? "✅ Coeficientes Cu y Cc" : "⏳ Coeficientes Cu y Cc";
+  if (checkGrad) checkGrad.textContent = g.calculado ? "[✓] Coeficientes Cu y Cc" : "[ ] Coeficientes Cu y Cc";
 
   const setCardBadge = (elId, status) => {
     const el = document.getElementById(elId);
@@ -1518,9 +1541,9 @@ function updateDashboardLab2Summary() {
   if (g.calculado) {
     setEl("val-preview-granu-mtotal", `${g.masa_total.toFixed(1)} g`);
     setEl("val-preview-granu-plavado", `${g.perdida_lavado.toFixed(1)} g (${g.porc_perdida_lavado.toFixed(1)}%)`);
-    setEl("val-preview-lab2-grava", `${g.grava.toFixed(1)} %`);
-    setEl("val-preview-lab2-arena", `${g.arena.toFixed(1)} %`);
-    setEl("val-preview-lab2-finos", `${g.finos.toFixed(1)} %`);
+    setEl("val-preview-lab2-grava", `${fraccionesEnteras(g).grava} %`);
+    setEl("val-preview-lab2-arena", `${fraccionesEnteras(g).arena} %`);
+    setEl("val-preview-lab2-finos", `${fraccionesEnteras(g).finos} %`);
     setEl("val-preview-lab2-cu-cc", `Cu=${g.cu ? g.cu.toFixed(1) : '—'} | Cc=${g.cc ? g.cc.toFixed(2) : '—'}`);
 
     // Tabla de resumen de Lab 2
@@ -1537,13 +1560,13 @@ function updateDashboardLab2Summary() {
     setEl("td-lab2-error", `${g.porc_error.toFixed(2)} % (${g.error_gramos.toFixed(2)} g)`);
     setHtml("td-status-lab2-error", errOk ? '<span class="badge badge-success">Aceptado (&le; 1%)</span>' : '<span class="badge badge-pending">Revisar (&gt; 1%)</span>');
 
-    setEl("td-lab2-grava", `${g.grava.toFixed(2)} %`);
+    setEl("td-lab2-grava", `${fraccionesEnteras(g).grava} %`);
     setHtml("td-status-lab2-grava", '<span class="badge badge-success">Calculado</span>');
 
-    setEl("td-lab2-arena", `${g.arena.toFixed(2)} %`);
+    setEl("td-lab2-arena", `${fraccionesEnteras(g).arena} %`);
     setHtml("td-status-lab2-arena", '<span class="badge badge-success">Calculado</span>');
 
-    setEl("td-lab2-finos", `${g.finos.toFixed(2)} %`);
+    setEl("td-lab2-finos", `${fraccionesEnteras(g).finos} %`);
     setHtml("td-status-lab2-finos", '<span class="badge badge-success">Calculado</span>');
 
     const dStr = `${g.d10 ? g.d10.toFixed(3) : '—'} / ${g.d30 ? g.d30.toFixed(3) : '—'} / ${g.d60 ? g.d60.toFixed(3) : '—'}`;
@@ -1591,9 +1614,9 @@ function updateDashboardLab2Summary() {
   };
 
   if (g.calculado) {
-    gsumSet("td-gsum-grava", "td-gstatus-grava", g.grava.toFixed(1), true);
-    gsumSet("td-gsum-arena", "td-gstatus-arena", g.arena.toFixed(1), true);
-    gsumSet("td-gsum-finos", "td-gstatus-finos", g.finos.toFixed(1), true);
+    gsumSet("td-gsum-grava", "td-gstatus-grava", fraccionesEnteras(g).grava, true);
+    gsumSet("td-gsum-arena", "td-gstatus-arena", fraccionesEnteras(g).arena, true);
+    gsumSet("td-gsum-finos", "td-gstatus-finos", fraccionesEnteras(g).finos, true);
     gsumSet("td-gsum-d10", "td-gstatus-d10", g.d10 ? g.d10.toFixed(3) : "—", !!g.d10, "Calculado", "No interpolable");
     gsumSet("td-gsum-d30", "td-gstatus-d30", g.d30 ? g.d30.toFixed(3) : "—", !!g.d30, "Calculado", "No interpolable");
     gsumSet("td-gsum-d60", "td-gstatus-d60", g.d60 ? g.d60.toFixed(3) : "—", !!g.d60, "Calculado", "No interpolable");
@@ -1667,7 +1690,7 @@ function initGranulometriaEvents() {
 
   document.getElementById("btn-exportar-pdf-granu").addEventListener("click", () => {
     if (!GeoState.ensayos.granulometria.calculado) {
-      alert("Para exportar el informe en PDF, primero ingrese los datos y presione '⚡ Calcular Granulometría'.");
+      alert("Para exportar el informe en PDF, primero ingrese los datos y presione 'Calcular Granulometría'.");
       return;
     }
     generarPDFIndividual("granulometria");
@@ -1974,7 +1997,7 @@ function calcularGranulometria() {
     renderResultadosGranulometria();
     updateDashboardLab2Summary();
     sincronizarClasificacion();
-    showToast(`Granulometría calculada: ${grava.toFixed(1)} % grava • ${arena.toFixed(1)} % arena • ${finos.toFixed(1)} % finos`);
+    showToast(`Granulometría calculada: ${fraccionesEnteras({ grava, arena, finos }).grava} % grava • ${fraccionesEnteras({ grava, arena, finos }).arena} % arena • ${fraccionesEnteras({ grava, arena, finos }).finos} % finos`);
 
   } catch (err) {
     alert("Error en datos de Granulometría:\n" + err.message);
@@ -1988,9 +2011,9 @@ function renderResultadosGranulometria() {
   document.getElementById("granu-results-placeholder").classList.add("hidden");
   document.getElementById("granu-results-content").classList.remove("hidden");
 
-  document.getElementById("granu-res-grava").textContent = `${g.grava.toFixed(2)} %`;
-  document.getElementById("granu-res-arena").textContent = `${g.arena.toFixed(2)} %`;
-  document.getElementById("granu-res-finos").textContent = `${g.finos.toFixed(2)} %`;
+  document.getElementById("granu-res-grava").textContent = `${fraccionesEnteras(g).grava} %`;
+  document.getElementById("granu-res-arena").textContent = `${fraccionesEnteras(g).arena} %`;
+  document.getElementById("granu-res-finos").textContent = `${fraccionesEnteras(g).finos} %`;
 
   const d10Str = g.d10 ? `D10: ${g.d10.toFixed(3)} mm` : (g.finos > 10 ? 'D10: < 0.075' : 'D10: —');
   const d30Str = g.d30 ? `D30: ${g.d30.toFixed(3)} mm` : 'D30: —';
@@ -2007,9 +2030,9 @@ function renderResultadosGranulometria() {
   if (g.cu && g.cc) {
     if ((g.grava > g.arena && g.cu >= 4 && g.cc >= 1 && g.cc <= 3) ||
       (g.arena >= g.grava && g.cu >= 6 && g.cc >= 1 && g.cc <= 3)) {
-      evalGrad = "✅ Suelo bien graduado (buena distribución)";
+      evalGrad = "Suelo bien graduado (buena distribución)";
     } else {
-      evalGrad = "⚠️ Suelo pobremente / uniformemente graduado";
+      evalGrad = "Suelo pobremente / uniformemente graduado";
     }
   }
   document.getElementById("granu-res-gradacion-eval").textContent = evalGrad;
@@ -2031,7 +2054,7 @@ function renderResultadosGranulometria() {
   }
 
   const errOk = g.porc_error <= 1.0;
-  const errStatus = errOk ? '✅ Conforme (≤ 1.0%)' : '⚠️ No conforme (> 1.0%)';
+  const errStatus = errOk ? 'Conforme (≤ 1.0%)' : 'No conforme (> 1.0%)';
   const detalle = g.comp
     ? ` (gruesa ${g.comp.err_gruesa.toFixed(2)} % • fina ${g.comp.err_fina.toFixed(2)} %)`
     : ` (${g.error_gramos.toFixed(2)} g)`;
@@ -2085,11 +2108,11 @@ const granuDecorPlugin = {
     // Zonas del suelo (franja superior)
     const zh = Math.max(15, height * 0.07);
     const zonas = [
-      [75, 4.75, `GRAVA (${g.grava.toFixed(1)}%)`, '#FEF3C7', '#92400E'],
+      [75, 4.75, `GRAVA (${fraccionesEnteras(g).grava}%)`, '#FEF3C7', '#92400E'],
       [4.75, 2.0, 'A. Gruesa', '#D1FAE5', '#065F46'],
       [2.0, 0.425, 'A. Media', '#A7F3D0', '#065F46'],
       [0.425, 0.075, 'A. Fina', '#6EE7B7', '#065F46'],
-      [0.075, 0.01, `FINOS (${g.finos.toFixed(1)}%)`, '#EDE9FE', '#5B21B6']
+      [0.075, 0.01, `FINOS (${fraccionesEnteras(g).finos}%)`, '#EDE9FE', '#5B21B6']
     ];
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     zonas.forEach(([a, b, txt, bg, fg]) => {
@@ -2147,10 +2170,10 @@ function renderGraficoGranulometria(puntos) {
       datasets: [{
         label: '% Que Pasa (ASTM D6913)',
         data: dataPoints,
-        borderColor: '#1565c0',
+        borderColor: '#1f3a5f',
         backgroundColor: 'rgba(21, 101, 192, 0.1)',
         borderWidth: 2.5,
-        pointBackgroundColor: '#b71c1c',
+        pointBackgroundColor: '#7f1d1d',
         pointBorderColor: '#ffffff',
         pointBorderWidth: 1.5,
         pointRadius: 4.5,
@@ -2383,7 +2406,7 @@ function initClasificacionEvents() {
   document.getElementById("btn-fill-demo-cls").addEventListener("click", cargarDemoClasificacion);
   document.getElementById("btn-exportar-pdf-cls").addEventListener("click", () => {
     if (!GeoState.ensayos.clasificacion.calculado) {
-      alert("Para exportar el informe en PDF, primero presione '⚡ Evaluar Clasificación'.");
+      alert("Para exportar el informe en PDF, primero presione 'Evaluar Clasificación'.");
       return;
     }
     generarPDFIndividual("clasificacion");
@@ -2544,7 +2567,7 @@ function renderResultadosClasificacion() {
   set("cls-res-aashto-desc", `Grupo ${c.aashto.grupo} • índice de grupo ${c.aashto.ig}`);
   document.getElementById("cls-res-pasos").innerHTML = c.pasos.map(p => `<li>${p}</li>`).join("");
   set("cls-chart-nota", c.graficar
-    ? `Punto de la muestra: LL = ${c.entrada.ll.toFixed(1)} %, IP = ${c.entrada.ip.toFixed(1)} % (círculo amarillo).`
+    ? `Punto de la muestra: LL = ${Math.round(c.entrada.ll)} %, IP = ${ipClasif(c)} % (círculo amarillo).`
     : "El punto (LL, IP) solo se grafica cuando hay suelo fino (N°200 ≥ 50 %) o más de 12 % de finos.");
   renderCartaCasagrande(c);
 }
@@ -2576,8 +2599,8 @@ const casagrandePlugin = {
 
     // Líneas guía
     const line = (pts, col, w, dash) => { ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = col; ctx.lineWidth = w; pts.forEach(([a, b], i) => (i ? ctx.lineTo(X(a), Y(b)) : ctx.moveTo(X(a), Y(b)))); ctx.stroke(); ctx.setLineDash([]); };
-    line([[0, 4], [25.4795, 4]], '#d9a400', 1.5, [2, 3]);
-    line([[0, 7], [29.589, 7]], '#d9a400', 1.5, [2, 3]);
+    line([[0, 4], [25.4795, 4]], '#6b7280', 1.5, [2, 3]);
+    line([[0, 7], [29.589, 7]], '#6b7280', 1.5, [2, 3]);
     line([[8, 0], [L, 0.9 * (L - 8)]], '#1a365d', 2.5);       // Línea U
     line([[20, 0], [L, 0.73 * (L - 20)]], '#002855', 2.5);    // Línea A
     line([[50, 0], [50, 60]], '#d62728', 2, [6, 4]);          // LL = 50
@@ -2603,7 +2626,7 @@ function renderCartaCasagrande(c) {
     data: {
       datasets: [{
         label: 'Muestra (LL, IP)', data: datos,
-        backgroundColor: '#facc15', borderColor: '#111827', borderWidth: 1.5, pointRadius: 9, pointHoverRadius: 11
+        backgroundColor: '#7f1d1d', borderColor: '#ffffff', borderWidth: 1.5, pointRadius: 9, pointHoverRadius: 11
       }]
     },
     options: {
@@ -2617,7 +2640,7 @@ function renderCartaCasagrande(c) {
       },
       plugins: {
         legend: { display: datos.length > 0, position: 'top' },
-        tooltip: { callbacks: { label: ctx => `LL = ${ctx.raw.x.toFixed(1)} % | IP = ${ctx.raw.y.toFixed(1)} %` } }
+        tooltip: { callbacks: { label: ctx => `LL = ${Math.round(ctx.raw.x)} % | IP = ${Math.round(ctx.raw.y)} %` } }
       }
     }
   });
@@ -2659,8 +2682,8 @@ function updateDashboardClasificacionSummary() {
   setSummaryRow("td-csum-desc", "td-cstatus-desc", c.sucs.desc, !c.incompleto, "Clasificado", "Incompleto");
   setSummaryRow("td-csum-aashto", "td-cstatus-aashto", c.aashto.texto, true, "Clasificado");
   setSummaryRow("td-csum-ig", "td-cstatus-ig", String(c.aashto.ig), true);
-  setSummaryRow("td-csum-finos", "td-cstatus-finos", e.p200.toFixed(2), true, c.manual ? "Ingresado" : "De la granulometría");
-  setSummaryRow("td-csum-lim", "td-cstatus-lim", `${e.ll.toFixed(1)} / ${e.ip.toFixed(1)}`, true, c.manual ? "Ingresado" : "De Atterberg");
+  setSummaryRow("td-csum-finos", "td-cstatus-finos", entStr(e.p200), true, c.manual ? "Ingresado" : "De la granulometría");
+  setSummaryRow("td-csum-lim", "td-cstatus-lim", `${Math.round(e.ll)} / ${ipClasif(c)}`, true, c.manual ? "Ingresado" : "De Atterberg");
   setSummaryRow("td-csum-gr", "td-cstatus-gr", (e.cu !== null && e.cc !== null) ? `${e.cu.toFixed(2)} / ${e.cc.toFixed(2)}` : "—", e.cu !== null && e.cc !== null, "Calculados", "No disponibles");
 }
 
@@ -2675,9 +2698,9 @@ function getSeccionPDFClasificacion(num) {
     <table class="pdf-data-table">
       <thead><tr><th>SUCS</th><th>Descripción</th><th>AASHTO</th><th>Índice de grupo</th></tr></thead>
       <tbody><tr>
-        <td style="text-align:center;font-weight:bold;color:#1565c0;font-size:10pt;">${c.sucs.simbolo}</td>
+        <td style="text-align:center;font-weight:bold;color:#1f2a44;font-size:10pt;">${c.sucs.simbolo}</td>
         <td style="text-align:center;">${c.sucs.desc}</td>
-        <td style="text-align:center;font-weight:bold;color:#b71c1c;font-size:10pt;">${c.aashto.texto}</td>
+        <td style="text-align:center;font-weight:bold;color:#1f2a44;font-size:10pt;">${c.aashto.texto}</td>
         <td style="text-align:center;">${c.aashto.ig}</td>
       </tr></tbody>
     </table>
@@ -2685,7 +2708,7 @@ function getSeccionPDFClasificacion(num) {
       <thead><tr><th>% N°4</th><th>% N°10</th><th>% N°40</th><th>% N°200</th><th>LL</th><th>IP</th><th>Cu</th><th>Cc</th></tr></thead>
       <tbody><tr style="text-align:center;">
         <td>${e.p4.toFixed(2)}</td><td>${e.p10.toFixed(2)}</td><td>${e.p40.toFixed(2)}</td><td>${e.p200.toFixed(2)}</td>
-        <td>${e.ll.toFixed(1)}</td><td>${e.ip.toFixed(1)}</td><td>${e.cu !== null ? e.cu.toFixed(2) : '—'}</td><td>${e.cc !== null ? e.cc.toFixed(2) : '—'}</td>
+        <td>${Math.round(e.ll)}</td><td>${ipClasif(c)}</td><td>${e.cu !== null ? e.cu.toFixed(2) : '—'}</td><td>${e.cc !== null ? e.cc.toFixed(2) : '—'}</td>
       </tr></tbody>
     </table>
     <div class="pdf-keep"><p style="font-size:8.5pt;margin:4px 0 2px 0;"><strong>Procedimiento:</strong></p>
@@ -2740,7 +2763,7 @@ function initAtterbergEvents() {
   document.getElementById("btn-fill-demo-att").addEventListener("click", cargarDemoAtterberg);
   document.getElementById("btn-exportar-pdf-att").addEventListener("click", () => {
     if (!GeoState.ensayos.atterberg.calculado) {
-      alert("Para exportar el informe en PDF, primero ingrese los datos y presione '⚡ Calcular Límites'.");
+      alert("Para exportar el informe en PDF, primero ingrese los datos y presione 'Calcular Límites'.");
       return;
     }
     generarPDFIndividual("atterberg");
@@ -2857,7 +2880,7 @@ function calcularAtterberg() {
     renderResultadosAtterberg();
     updateDashboardAtterbergSummary();
     sincronizarClasificacion();
-    showToast(ll !== null ? `Límites calculados: LL = ${ll.toFixed(1)} %${ip !== null ? ` • IP = ${ip.toFixed(1)} %` : ""}` : "Límites calculados.");
+    showToast(ll !== null ? `Límites calculados: LL = ${Math.round(ll)} %${ip !== null ? ` • IP = ${ipEntero(ll, lp, ip)} %` : ""}` : "Límites calculados.");
   } catch (err) {
     alert("Error en datos de Límites de Atterberg:\n" + err.message);
   }
@@ -2870,6 +2893,7 @@ function renderResultadosAtterberg() {
   document.getElementById("att-results-content").classList.remove("hidden");
 
   const fmt = (v, d = 2) => (v === null || v === undefined) ? "—" : `${v.toFixed(d)} %`;
+  const fmtE = v => (v === null || v === undefined) ? "—" : `${Math.round(v)} %`;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
 
@@ -2884,10 +2908,10 @@ function renderResultadosAtterberg() {
     return;
   }
 
-  set("att-res-ll", fmt(a.ll));
-  set("att-res-lp", fmt(a.lp));
-  set("att-res-ip", fmt(a.ip));
-  set("att-res-lc", fmt(a.lc));
+  set("att-res-ll", fmtE(a.ll));
+  set("att-res-lp", fmtE(a.lp));
+  set("att-res-ip", a.ip === null || a.ip === undefined ? "—" : `${ipEntero(a.ll, a.lp, a.ip)} %`);
+  set("att-res-lc", fmtE(a.lc));
   set("att-res-class", a.clase ? a.clase.grupo : "—");
   set("att-res-class-desc", a.clase ? `${a.clase.nombre} • ${a.clase.nivel}` : (a.ip !== null && a.ip <= 0 ? "Índice de plasticidad ≤ 0: no plástico" : "Requiere LL y LP"));
   set("att-res-eq", a.m !== null
@@ -2934,11 +2958,11 @@ function renderGraficoAtterberg(a) {
     type: 'scatter',
     data: {
       datasets: [
-        { label: 'Línea de fluidez', data: linea, type: 'line', borderColor: '#1565c0', borderWidth: 2.5, pointRadius: 0, fill: false, order: 3 },
-        { label: 'Ensayos', data: a.ll_pts.map(p => ({ x: p.golpes, y: p.w })), borderColor: '#ffffff', backgroundColor: '#0891b2', pointRadius: 6, borderWidth: 1.5, order: 2 },
-        { label: `LL = ${a.ll.toFixed(2)} % (25 golpes)`, data: [{ x: 25, y: a.ll }], backgroundColor: '#facc15', borderColor: '#111827', borderWidth: 1.5, pointRadius: 9, order: 1 },
-        { label: '25 golpes', data: [{ x: 25, y: ymin }, { x: 25, y: a.ll }], type: 'line', borderColor: '#f59e0b', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false },
-        { label: 'LL', data: [{ x: xmin, y: a.ll }, { x: 25, y: a.ll }], type: 'line', borderColor: '#f59e0b', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
+        { label: 'Línea de fluidez', data: linea, type: 'line', borderColor: '#1f3a5f', borderWidth: 2.5, pointRadius: 0, fill: false, order: 3 },
+        { label: 'Ensayos', data: a.ll_pts.map(p => ({ x: p.golpes, y: p.w })), borderColor: '#ffffff', backgroundColor: '#1f3a5f', pointRadius: 6, borderWidth: 1.5, order: 2 },
+        { label: `LL = ${Math.round(a.ll)} % (25 golpes)`, data: [{ x: 25, y: a.ll }], backgroundColor: '#7f1d1d', borderColor: '#ffffff', borderWidth: 1.5, pointRadius: 9, order: 1 },
+        { label: '25 golpes', data: [{ x: 25, y: ymin }, { x: 25, y: a.ll }], type: 'line', borderColor: '#6b7280', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false },
+        { label: 'LL', data: [{ x: xmin, y: a.ll }, { x: 25, y: a.ll }], type: 'line', borderColor: '#6b7280', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
       ]
     },
     options: {
@@ -3029,7 +3053,7 @@ function initProctorEvents() {
   });
   document.getElementById("btn-exportar-pdf-pro").addEventListener("click", () => {
     if (!GeoState.ensayos.proctor.calculado) {
-      alert("Para exportar el informe en PDF, primero ingrese los datos y presione '⚡ Calcular Proctor'.");
+      alert("Para exportar el informe en PDF, primero ingrese los datos y presione 'Calcular Proctor'.");
       return;
     }
     generarPDFIndividual("proctor");
@@ -3125,7 +3149,7 @@ function renderResultadosProctor() {
   set("pro-res-mds95", `${p.mds95.toFixed(3)} g/cm³`);
   set("pro-res-gamma", `${(p.mds * 9.80665).toFixed(2)} kN/m³`);
   set("pro-res-eq", `ρd = ${p.a.toFixed(5)}·w² + ${p.b.toFixed(4)}·w + ${p.c.toFixed(4)}   (R² = ${p.r2.toFixed(4)})`);
-  set("pro-res-aviso", p.opt_dentro ? "✅ El óptimo cae dentro del rango de humedades ensayadas." : "⚠️ El óptimo queda fuera del rango ensayado: extienda la curva con humedades adicionales.");
+  set("pro-res-aviso", p.opt_dentro ? "El óptimo cae dentro del rango de humedades ensayadas." : "El óptimo queda fuera del rango ensayado: extienda la curva con humedades adicionales.");
 
   if (p.gs) {
     const zav = p.gs / (1 + (p.och / 100) * p.gs);
@@ -3161,11 +3185,11 @@ function renderGraficoProctor(p) {
     curva.push({ x, y: p.a * x * x + p.b * x + p.c });
   }
   const datasets = [
-    { label: 'Curva Proctor', data: curva, type: 'line', borderColor: '#1565c0', borderWidth: 2.5, pointRadius: 0, fill: false, order: 4 },
-    { label: 'Puntos de laboratorio', data: p.puntos.map(x => ({ x: x.w, y: x.rho_d })), backgroundColor: '#0891b2', borderColor: '#ffffff', borderWidth: 1.5, pointRadius: 6, order: 2 },
-    { label: `Óptimo: MDS = ${p.mds.toFixed(3)} • OCH = ${p.och.toFixed(2)} %`, data: [{ x: p.och, y: p.mds }], backgroundColor: '#facc15', borderColor: '#111827', borderWidth: 1.5, pointRadius: 9, order: 1 },
-    { label: 'guía-w', data: [{ x: p.och, y: 0 }, { x: p.och, y: p.mds }], type: 'line', borderColor: '#f59e0b', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false },
-    { label: 'guía-d', data: [{ x: xmin, y: p.mds }, { x: p.och, y: p.mds }], type: 'line', borderColor: '#f59e0b', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
+    { label: 'Curva Proctor', data: curva, type: 'line', borderColor: '#1f3a5f', borderWidth: 2.5, pointRadius: 0, fill: false, order: 4 },
+    { label: 'Puntos de laboratorio', data: p.puntos.map(x => ({ x: x.w, y: x.rho_d })), backgroundColor: '#1f3a5f', borderColor: '#ffffff', borderWidth: 1.5, pointRadius: 6, order: 2 },
+    { label: `Óptimo: MDS = ${p.mds.toFixed(3)} • OCH = ${p.och.toFixed(2)} %`, data: [{ x: p.och, y: p.mds }], backgroundColor: '#7f1d1d', borderColor: '#ffffff', borderWidth: 1.5, pointRadius: 9, order: 1 },
+    { label: 'guía-w', data: [{ x: p.och, y: 0 }, { x: p.och, y: p.mds }], type: 'line', borderColor: '#6b7280', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false },
+    { label: 'guía-d', data: [{ x: xmin, y: p.mds }, { x: p.och, y: p.mds }], type: 'line', borderColor: '#6b7280', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
   ];
   const ys = p.puntos.map(x => x.rho_d).concat([p.mds]);
   let ymin = Math.min(...ys) - 0.08, ymax = Math.max(...ys) + 0.08;
@@ -3247,7 +3271,7 @@ function updateDashboardAtterbergSummary() {
   const card = document.getElementById("badge-card-att");
   if (card) { card.textContent = a.calculado ? "Calculado" : "Sin calcular"; card.className = a.calculado ? "card-status calculated" : "card-status"; }
   const prev = document.getElementById("val-preview-att");
-  if (prev) prev.textContent = !a.calculado ? "—" : (a.np ? "NP" : `LL ${a.ll !== null ? a.ll.toFixed(1) : "—"} • LP ${a.lp !== null ? a.lp.toFixed(1) : "—"} • IP ${a.ip !== null ? a.ip.toFixed(1) : "—"}`);
+  if (prev) prev.textContent = !a.calculado ? "—" : (a.np ? "NP" : `LL ${entStr(a.ll)} • LP ${entStr(a.lp)} • IP ${a.ip === null || a.ip === undefined ? "—" : ipEntero(a.ll, a.lp, a.ip)}`);
 
   if (!a.calculado) {
     ["ll", "lp", "ip", "lc", "clase", "eq", "n"].forEach(k => setSummaryRow(`td-asum-${k}`, `td-astatus-${k}`, "—", false));
@@ -3260,10 +3284,10 @@ function updateDashboardAtterbergSummary() {
     setSummaryRow("td-asum-n", "td-astatus-n", "—", false, "", "No aplica");
     return;
   }
-  setSummaryRow("td-asum-ll", "td-astatus-ll", pct(a.ll), a.ll !== null, "Calculado", "Requiere ≥ 2 pruebas");
-  setSummaryRow("td-asum-lp", "td-astatus-lp", pct(a.lp), a.lp !== null, "Calculado", "Sin datos");
-  setSummaryRow("td-asum-ip", "td-astatus-ip", pct(a.ip), a.ip !== null, "Calculado", "Requiere LL y LP");
-  setSummaryRow("td-asum-lc", "td-astatus-lc", pct(a.lc), a.lc !== null, "Calculado", "Opcional");
+  setSummaryRow("td-asum-ll", "td-astatus-ll", entStr(a.ll), a.ll !== null, "Calculado", "Requiere ≥ 2 pruebas");
+  setSummaryRow("td-asum-lp", "td-astatus-lp", entStr(a.lp), a.lp !== null, "Calculado", "Sin datos");
+  setSummaryRow("td-asum-ip", "td-astatus-ip", (a.ip === null || a.ip === undefined ? "—" : String(ipEntero(a.ll, a.lp, a.ip))), a.ip !== null, "Calculado", "Requiere LL y LP");
+  setSummaryRow("td-asum-lc", "td-astatus-lc", entStr(a.lc), a.lc !== null, "Calculado", "Opcional");
   setSummaryRow("td-asum-clase", "td-astatus-clase", a.clase ? a.clase.grupo : "—", !!a.clase, "Clasificado", "Requiere IP > 0");
   setSummaryRow("td-asum-eq", "td-astatus-eq", a.m !== null ? `R² = ${a.r2.toFixed(4)}` : "—", a.m !== null, a.r2 !== null && a.r2 >= 0.95 ? "Buen ajuste" : "Revisar ajuste", "Sin ajuste");
   setSummaryRow("td-asum-n", "td-astatus-n", `${a.ll_pts.length} LL • ${a.lp_pts.length} LP`, true, "Registrado");
@@ -3473,7 +3497,7 @@ function generarPDFIndividual(tipo) {
         <td style="text-align: right;">${d.ms.toFixed(2)}</td>
         <td style="text-align: right;">${d.mw.toFixed(2)}</td>
         <td style="text-align: right;">${d.mss.toFixed(2)}</td>
-        <td style="text-align: right; font-weight: bold; color: #1565c0;">${d.w.toFixed(2)} %</td>
+        <td style="text-align: right; font-weight: bold; color: #1f2a44;">${d.w.toFixed(2)} %</td>
       </tr>
     `).join("");
 
@@ -3507,9 +3531,9 @@ function generarPDFIndividual(tipo) {
           </thead>
           <tbody>
             ${filasHTML}
-            <tr style="background: #eef2ff; font-weight: bold;">
+            <tr style="background: #eceff4; font-weight: bold;">
               <td colspan="7" style="text-align: right; padding-right: 10px;">PROMEDIO DE CONTENIDO DE HUMEDAD (w):</td>
-              <td style="text-align: right; font-size: 9.5pt; color: #b71c1c;">${h.promedio.toFixed(2)} %</td>
+              <td style="text-align: right; font-size: 9.5pt; color: #1f2a44;">${h.promedio.toFixed(2)} %</td>
             </tr>
           </tbody>
         </table>
@@ -3538,8 +3562,8 @@ function generarPDFIndividual(tipo) {
           <td style="text-align: right;">${p.vmp.toFixed(1)}</td>
           <td style="text-align: right;">${p.vp.toFixed(2)}</td>
           <td style="text-align: right; font-weight: bold;">${p.vm.toFixed(2)}</td>
-          <td style="text-align: right; font-weight: bold; color: #1565c0;">${p.gamma_m_gf.toFixed(3)}</td>
-          <td style="text-align: right; font-weight: bold; color: #b71c1c;">${p.gamma_m_kn.toFixed(3)}</td>
+          <td style="text-align: right; font-weight: bold; color: #1f2a44;">${p.gamma_m_gf.toFixed(3)}</td>
+          <td style="text-align: right; font-weight: bold; color: #1f2a44;">${p.gamma_m_kn.toFixed(3)}</td>
         </tr>
       `).join("");
 
@@ -3560,10 +3584,10 @@ function generarPDFIndividual(tipo) {
           </thead>
           <tbody>
             ${filas}
-            <tr style="background: #eef2ff; font-weight: bold;">
+            <tr style="background: #eceff4; font-weight: bold;">
               <td colspan="7" style="text-align: right; padding-right: 10px;">PROMEDIO DE PESO VOLUMÉTRICO DE MASA (γm):</td>
-              <td style="text-align: right; color: #1565c0;">${v.rho_humeda.toFixed(3)}</td>
-              <td style="text-align: right; color: #b71c1c;">${v.gamma_kn_m3.toFixed(3)}</td>
+              <td style="text-align: right; color: #1f2a44;">${v.rho_humeda.toFixed(3)}</td>
+              <td style="text-align: right; color: #1f2a44;">${v.gamma_kn_m3.toFixed(3)}</td>
             </tr>
           </tbody>
         </table>
@@ -3643,8 +3667,8 @@ function generarPDFIndividual(tipo) {
             <tr>
               <td>Peso Volumétrico (kN/m³)</td>
               <td>γ</td>
-              <td style="text-align: right; font-weight: bold; color: #b71c1c;">${v.gamma_kn_m3.toFixed(3)}</td>
-              <td style="text-align: right; font-weight: bold; color: #b71c1c;">${v.gamma_seca ? v.gamma_seca.toFixed(3) : '—'}</td>
+              <td style="text-align: right; font-weight: bold; color: #1f2a44;">${v.gamma_kn_m3.toFixed(3)}</td>
+              <td style="text-align: right; font-weight: bold; color: #1f2a44;">${v.gamma_seca ? v.gamma_seca.toFixed(3) : '—'}</td>
             </tr>
           </tbody>
         </table>
@@ -3670,7 +3694,7 @@ function generarPDFIndividual(tipo) {
         <td style="text-align: right;">${p.mpsw.toFixed(2)}</td>
         <td style="text-align: right;">${p.desalojada.toFixed(2)}</td>
         <td style="text-align: right; font-weight: bold;">${p.gt.toFixed(3)}</td>
-        <td style="text-align: right; font-weight: bold; color: #1565c0;">${p.g20.toFixed(3)}</td>
+        <td style="text-align: right; font-weight: bold; color: #1f2a44;">${p.g20.toFixed(3)}</td>
       </tr>
     `).join("");
 
@@ -3703,9 +3727,9 @@ function generarPDFIndividual(tipo) {
           </thead>
           <tbody>
             ${filasPruebas}
-            <tr style="background: #eef2ff; font-weight: bold;">
+            <tr style="background: #eceff4; font-weight: bold;">
               <td colspan="6" style="text-align: right; padding-right: 10px;">PROMEDIO GRAVEDAD ESPECÍFICA A 20°C (Gs @ 20°C):</td>
-              <td style="text-align: right; font-size: 9.5pt; color: #b71c1c;">${g.gs.toFixed(3)}</td>
+              <td style="text-align: right; font-size: 9.5pt; color: #1f2a44;">${g.gs.toFixed(3)}</td>
             </tr>
           </tbody>
         </table>
@@ -3776,7 +3800,7 @@ function getSeccionPDFAtterberg(num) {
       <tbody><tr><td style="text-align:center;font-weight:bold;">NP</td><td style="text-align:center;font-weight:bold;">NP</td><td style="text-align:center;font-weight:bold;">NP</td><td style="text-align:center;font-weight:bold;">NP</td></tr></tbody></table>
       <p style="font-size:8.5pt;">Suelo No Plástico.${a.observaciones ? " " + a.observaciones : ""}</p>`;
   }
-  const f = v => v === null ? "—" : `${v.toFixed(2)} %`;
+  const f = v => v === null ? "—" : `${Math.round(v)} %`;
   let img = "";
   if (attChartInstance && safeChartImage(attChartInstance)) {
     try {
@@ -3784,18 +3808,18 @@ function getSeccionPDFAtterberg(num) {
         <img src="${safeChartImage(attChartInstance)}" style="max-width:100%;height:auto;max-height:230px;" /></div>`;
     } catch (e) { console.warn("No se pudo exportar el diagrama de fluidez:", e); }
   }
-  const filasLL = a.ll_pts.map(p => `<tr><td style="text-align:center;">${p.n}</td><td style="text-align:center;">${p.golpes}</td><td style="text-align:right;">${p.mw.toFixed(2)}</td><td style="text-align:right;">${p.msuelo.toFixed(2)}</td><td style="text-align:right;font-weight:bold;color:#1565c0;">${p.w.toFixed(2)} %</td></tr>`).join("");
-  const filasLP = a.lp_pts.map(p => `<tr><td style="text-align:center;">${p.n}</td><td style="text-align:right;">${p.mw.toFixed(2)}</td><td style="text-align:right;">${p.msuelo.toFixed(2)}</td><td style="text-align:right;font-weight:bold;color:#1565c0;">${p.w.toFixed(2)} %</td></tr>`).join("");
+  const filasLL = a.ll_pts.map(p => `<tr><td style="text-align:center;">${p.n}</td><td style="text-align:center;">${p.golpes}</td><td style="text-align:right;">${p.mw.toFixed(2)}</td><td style="text-align:right;">${p.msuelo.toFixed(2)}</td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${p.w.toFixed(2)} %</td></tr>`).join("");
+  const filasLP = a.lp_pts.map(p => `<tr><td style="text-align:center;">${p.n}</td><td style="text-align:right;">${p.mw.toFixed(2)}</td><td style="text-align:right;">${p.msuelo.toFixed(2)}</td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${p.w.toFixed(2)} %</td></tr>`).join("");
   return `
     <div class="pdf-section-title">${titulo}</div>
     <table class="pdf-data-table">
       <thead><tr><th>Límite Líquido (LL)</th><th>Límite Plástico (LP)</th><th>Índice de Plasticidad (IP)</th><th>Límite de Contracción (LC)</th><th>Plasticidad (Casagrande)</th></tr></thead>
       <tbody><tr>
-        <td style="text-align:center;font-weight:bold;color:#b71c1c;">${f(a.ll)}</td>
+        <td style="text-align:center;font-weight:bold;color:#1f2a44;">${f(a.ll)}</td>
         <td style="text-align:center;font-weight:bold;">${f(a.lp)}</td>
-        <td style="text-align:center;font-weight:bold;color:#b71c1c;">${f(a.ip)}</td>
+        <td style="text-align:center;font-weight:bold;color:#1f2a44;">${a.ip === null ? "—" : ipEntero(a.ll, a.lp, a.ip) + " %"}</td>
         <td style="text-align:center;">${f(a.lc)}</td>
-        <td style="text-align:center;font-weight:bold;color:#1565c0;">${a.clase ? a.clase.grupo : "—"}</td>
+        <td style="text-align:center;font-weight:bold;color:#1f2a44;">${a.clase ? a.clase.grupo : "—"}</td>
       </tr></tbody>
     </table>
     ${a.clase ? `<p style="font-size:8pt;color:#334155;margin:3px 0;"><strong>Plasticidad:</strong> ${a.clase.nombre} • ${a.clase.nivel} (carta de Casagrande)</p>` : ""}
@@ -3818,14 +3842,14 @@ function getSeccionPDFProctor(num) {
         <img src="${safeChartImage(proChartInstance)}" style="max-width:100%;height:auto;max-height:230px;" /></div>`;
     } catch (e) { console.warn("No se pudo exportar la curva Proctor:", e); }
   }
-  const filas = p.puntos.map(x => `<tr><td style="text-align:center;">${x.n}</td><td style="text-align:right;">${x.msuelo.toFixed(1)}</td><td style="text-align:right;">${x.rho_h.toFixed(3)}</td><td style="text-align:right;">${x.w.toFixed(2)} %</td><td style="text-align:right;font-weight:bold;color:#1565c0;">${x.rho_d.toFixed(3)}</td></tr>`).join("");
+  const filas = p.puntos.map(x => `<tr><td style="text-align:center;">${x.n}</td><td style="text-align:right;">${x.msuelo.toFixed(1)}</td><td style="text-align:right;">${x.rho_h.toFixed(3)}</td><td style="text-align:right;">${x.w.toFixed(2)} %</td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${x.rho_d.toFixed(3)}</td></tr>`).join("");
   return `
     <div class="pdf-section-title">${num}ENSAYO DE COMPACTACIÓN PROCTOR (ASTM D698 / D1557)</div>
     <table class="pdf-data-table">
       <thead><tr><th>Máx. Densidad Seca (MDS)</th><th>Humedad Óptima (OCH)</th><th>95 % de la MDS</th><th>γd máx.</th><th>R² del ajuste</th></tr></thead>
       <tbody><tr>
-        <td style="text-align:center;font-weight:bold;color:#b71c1c;">${p.mds.toFixed(3)} g/cm³</td>
-        <td style="text-align:center;font-weight:bold;color:#b71c1c;">${p.och.toFixed(2)} %</td>
+        <td style="text-align:center;font-weight:bold;color:#1f2a44;">${p.mds.toFixed(3)} g/cm³</td>
+        <td style="text-align:center;font-weight:bold;color:#1f2a44;">${p.och.toFixed(2)} %</td>
         <td style="text-align:center;">${p.mds95.toFixed(3)} g/cm³</td>
         <td style="text-align:center;">${(p.mds * 9.80665).toFixed(2)} kN/m³</td>
         <td style="text-align:center;">${p.r2.toFixed(4)}</td>
@@ -3878,7 +3902,7 @@ function generarPDFConsolidado() {
           ${filas}
           <tr style="background: #f1f5f9; font-weight: bold;">
             <td colspan="6" style="text-align: right;">PROMEDIO DE CONTENIDO DE HUMEDAD:</td>
-            <td style="text-align: right; color: #b71c1c;">${humedad.promedio.toFixed(2)} %</td>
+            <td style="text-align: right; color: #1f2a44;">${humedad.promedio.toFixed(2)} %</td>
           </tr>
         </tbody>
       </table>
@@ -3916,11 +3940,11 @@ function generarPDFConsolidado() {
           <tr>
             <td>Peso Volumétrico Húmedo</td>
             <td>γm</td>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${volumetrico.gamma_kn_m3.toFixed(3)}</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${volumetrico.gamma_kn_m3.toFixed(3)}</td>
             <td>kN/m³</td>
             <td>Peso Volumétrico Seco</td>
             <td>γd</td>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${volumetrico.gamma_seca ? volumetrico.gamma_seca.toFixed(3) : '—'}</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${volumetrico.gamma_seca ? volumetrico.gamma_seca.toFixed(3) : '—'}</td>
             <td>kN/m³</td>
           </tr>
         </tbody>
@@ -3948,7 +3972,7 @@ function generarPDFConsolidado() {
             <td style="text-align: center;">${gravedad.rho_w.toFixed(5)} g/mL</td>
             <td style="text-align: center;">${gravedad.k.toFixed(5)}</td>
             <td style="text-align: center; font-weight: bold;">${gravedad.gt.toFixed(3)}</td>
-            <td style="text-align: center; font-weight: bold; color: #1565c0; font-size: 9.5pt;">${gravedad.gs.toFixed(3)}</td>
+            <td style="text-align: center; font-weight: bold; color: #1f2a44; font-size: 9.5pt;">${gravedad.gs.toFixed(3)}</td>
           </tr>
         </tbody>
       </table>
@@ -3997,7 +4021,7 @@ function generarPDFConsolidado() {
           <tr>
             <td>Contenido de Humedad Natural</td>
             <td><strong>w</strong></td>
-            <td style="text-align: right; font-weight: bold; color: #1565c0;">${humedad.calculado ? humedad.promedio.toFixed(2) : '—'}</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${humedad.calculado ? humedad.promedio.toFixed(2) : '—'}</td>
             <td>%</td>
             <td>ASTM D2216 / NTP 339.127</td>
           </tr>
@@ -4011,7 +4035,7 @@ function generarPDFConsolidado() {
           <tr>
             <td>Peso Volumétrico Natural Húmedo</td>
             <td><strong>γm</strong></td>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${volumetrico.calculado ? volumetrico.gamma_kn_m3.toFixed(3) : '—'}</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${volumetrico.calculado ? volumetrico.gamma_kn_m3.toFixed(3) : '—'}</td>
             <td>kN/m³</td>
             <td>${volumetrico.metodo === "parafina" ? "NTP 339.139 Parafina" : "ASTM D7263"}</td>
           </tr>
@@ -4025,14 +4049,14 @@ function generarPDFConsolidado() {
           <tr>
             <td>Peso Volumétrico Seco</td>
             <td><strong>γd</strong></td>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${(volumetrico.calculado && volumetrico.gamma_seca) ? volumetrico.gamma_seca.toFixed(3) : '—'}</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${(volumetrico.calculado && volumetrico.gamma_seca) ? volumetrico.gamma_seca.toFixed(3) : '—'}</td>
             <td>kN/m³</td>
             <td>${volumetrico.metodo === "parafina" ? "NTP 339.139 Parafina" : "ASTM D7263"}</td>
           </tr>
           <tr>
             <td>Gravedad Específica de Sólidos</td>
             <td><strong>Gs (@ 20°C)</strong></td>
-            <td style="text-align: right; font-weight: bold; color: #1565c0;">${gravedad.calculado ? gravedad.gs.toFixed(3) : '—'}</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${gravedad.calculado ? gravedad.gs.toFixed(3) : '—'}</td>
             <td>adimensional</td>
             <td>ASTM D854 / NTP 339.131</td>
           </tr>
@@ -4086,7 +4110,7 @@ function generarPDFConsolidadoLab2() {
       <td style="text-align: right; font-weight: bold;">${g.modo === "porcentajes" ? '—' : t.corregido.toFixed(2)}</td>
       <td style="text-align: right;">${t.porc_parcial.toFixed(2)} %</td>
       <td style="text-align: right;">${t.porc_acumulado.toFixed(2)} %</td>
-      <td style="text-align: right; font-weight: bold; color: #1565c0;">${t.porc_pasa.toFixed(2)} %</td>
+      <td style="text-align: right; font-weight: bold; color: #1f2a44;">${t.porc_pasa.toFixed(2)} %</td>
     </tr>
   `).join("");
 
@@ -4134,10 +4158,10 @@ function generarPDFConsolidadoLab2() {
           <tr>
             <td style="text-align: right; font-weight: bold;">${g.masa_total.toFixed(2)} g</td>
             <td style="text-align: right; font-weight: bold;">${g.masa_lavada.toFixed(2)} g</td>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${g.perdida_lavado.toFixed(2)} g</td>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${g.porc_perdida_lavado.toFixed(2)} %</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${g.perdida_lavado.toFixed(2)} g</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${g.porc_perdida_lavado.toFixed(2)} %</td>
             <td style="text-align: right; font-weight: bold;">${g.porc_error.toFixed(2)} %</td>
-            <td style="text-align: center; color: ${g.porc_error <= 1.0 ? '#16a34a' : '#b71c1c'}; font-weight: bold;">
+            <td style="text-align: center; color: ${g.porc_error <= 1.0 ? '#2f5d46' : '#7f1d1d'}; font-weight: bold;">
               ${g.porc_error <= 1.0 ? 'Conforme (≤ 1.0%)' : 'Revisar (> 1.0%)'}
             </td>
           </tr>
@@ -4155,7 +4179,7 @@ function generarPDFConsolidadoLab2() {
           <td style="text-align:right;">${g.comp.masa_seca_submuestra.toFixed(1)} g</td>
           <td style="text-align:right;">${g.comp.platillo_m1.toFixed(1)} g</td>
           <td style="text-align:right;">${g.comp.perdida_gruesa.toFixed(1)} g</td>
-          <td style="text-align:center;font-weight:bold;color:#b71c1c;">${g.factor_k.toFixed(4)}</td>
+          <td style="text-align:center;font-weight:bold;color:#1f2a44;">${g.factor_k.toFixed(4)}</td>
         </tr></tbody>
       </table>` : ""}
 
@@ -4196,9 +4220,9 @@ function generarPDFConsolidadoLab2() {
         </thead>
         <tbody>
           <tr>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${g.grava.toFixed(2)} %</td>
-            <td style="text-align: right; font-weight: bold; color: #1565c0;">${g.arena.toFixed(2)} %</td>
-            <td style="text-align: right; font-weight: bold; color: #b71c1c;">${g.finos.toFixed(2)} %</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${fraccionesEnteras(g).grava} %</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${fraccionesEnteras(g).arena} %</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${fraccionesEnteras(g).finos} %</td>
             <td style="text-align: right;">${g.d10 ? g.d10.toFixed(3) : '—'}</td>
             <td style="text-align: right;">${g.d30 ? g.d30.toFixed(3) : '—'}</td>
             <td style="text-align: right;">${g.d60 ? g.d60.toFixed(3) : '—'}</td>
@@ -4305,12 +4329,12 @@ function generarPDFGeneral() {
     <table class="pdf-data-table">
       <thead><tr><th>Parámetro</th><th>Símbolo</th><th>Valor</th><th>Unidad</th><th>Norma / Método</th></tr></thead>
       <tbody>
-        <tr><td>Contenido de Humedad Natural</td><td><strong>w</strong></td><td style="text-align:right;font-weight:bold;color:#1565c0;">${humedad.calculado ? humedad.promedio.toFixed(2) : '—'}</td><td>%</td><td>ASTM D2216</td></tr>
+        <tr><td>Contenido de Humedad Natural</td><td><strong>w</strong></td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${humedad.calculado ? humedad.promedio.toFixed(2) : '—'}</td><td>%</td><td>ASTM D2216</td></tr>
         <tr><td>Densidad Natural Húmeda</td><td><strong>ρm</strong></td><td style="text-align:right;font-weight:bold;">${volumetrico.calculado ? volumetrico.rho_humeda.toFixed(3) : '—'}</td><td>g/cm³</td><td>ASTM D7263</td></tr>
-        <tr><td>Peso Volumétrico Húmedo</td><td><strong>γm</strong></td><td style="text-align:right;font-weight:bold;color:#b71c1c;">${volumetrico.calculado ? volumetrico.gamma_kn_m3.toFixed(3) : '—'}</td><td>kN/m³</td><td>ASTM D7263</td></tr>
+        <tr><td>Peso Volumétrico Húmedo</td><td><strong>γm</strong></td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${volumetrico.calculado ? volumetrico.gamma_kn_m3.toFixed(3) : '—'}</td><td>kN/m³</td><td>ASTM D7263</td></tr>
         <tr><td>Densidad Seca</td><td><strong>ρd</strong></td><td style="text-align:right;font-weight:bold;">${(volumetrico.calculado && volumetrico.rho_seca) ? volumetrico.rho_seca.toFixed(3) : '—'}</td><td>g/cm³</td><td>ASTM D7263</td></tr>
-        <tr><td>Peso Volumétrico Seco</td><td><strong>γd</strong></td><td style="text-align:right;font-weight:bold;color:#b71c1c;">${(volumetrico.calculado && volumetrico.gamma_seca) ? volumetrico.gamma_seca.toFixed(3) : '—'}</td><td>kN/m³</td><td>ASTM D7263</td></tr>
-        <tr><td>Gravedad Específica de Sólidos</td><td><strong>Gs</strong></td><td style="text-align:right;font-weight:bold;color:#1565c0;">${(gravedad.calculado && gravedad.gs) ? gravedad.gs.toFixed(3) : '—'}</td><td>—</td><td>ASTM D854</td></tr>
+        <tr><td>Peso Volumétrico Seco</td><td><strong>γd</strong></td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${(volumetrico.calculado && volumetrico.gamma_seca) ? volumetrico.gamma_seca.toFixed(3) : '—'}</td><td>kN/m³</td><td>ASTM D7263</td></tr>
+        <tr><td>Gravedad Específica de Sólidos</td><td><strong>Gs</strong></td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${(gravedad.calculado && gravedad.gs) ? gravedad.gs.toFixed(3) : '—'}</td><td>—</td><td>ASTM D854</td></tr>
         <tr><td>Relación de Vacíos (estimada)</td><td><strong>e₀</strong></td><td style="text-align:right;">${e0Str}</td><td>—</td><td>Correlación de fases</td></tr>
         <tr><td>Porosidad (estimada)</td><td><strong>n</strong></td><td style="text-align:right;">${nStr}</td><td>%</td><td>Correlación de fases</td></tr>
         <tr><td>Grado de Saturación (estimado)</td><td><strong>Sr</strong></td><td style="text-align:right;">${srStr}</td><td>%</td><td>Correlación de fases</td></tr>
@@ -4329,9 +4353,9 @@ function generarPDFGeneral() {
         <thead><tr><th>% Grava</th><th>% Arena</th><th>% Finos</th><th>D10 (mm)</th><th>D30 (mm)</th><th>D60 (mm)</th><th>Cu</th><th>Cc</th></tr></thead>
         <tbody>
           <tr>
-            <td style="text-align:center;">${g.grava.toFixed(1)}</td>
-            <td style="text-align:center;">${g.arena.toFixed(1)}</td>
-            <td style="text-align:center;">${g.finos.toFixed(1)}</td>
+            <td style="text-align:center;">${fraccionesEnteras(g).grava}</td>
+            <td style="text-align:center;">${fraccionesEnteras(g).arena}</td>
+            <td style="text-align:center;">${fraccionesEnteras(g).finos}</td>
             <td style="text-align:center;">${g.d10 ? g.d10.toFixed(3) : '—'}</td>
             <td style="text-align:center;">${g.d30 ? g.d30.toFixed(3) : '—'}</td>
             <td style="text-align:center;">${g.d60 ? g.d60.toFixed(3) : '—'}</td>
