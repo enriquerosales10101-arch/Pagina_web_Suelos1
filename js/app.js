@@ -1652,6 +1652,16 @@ function granuEsCompuesto() {
   return !el || el.value === "a-compuesto";
 }
 
+// Compuesto: "2" = dos columnas (gruesa + fina con factor K) · "1" = una columna consolidada
+function granuCompModo() {
+  const el = document.querySelector('input[name="granu-comp-cols"]:checked');
+  return el ? el.value : "2";
+}
+// ¿Se usan las dos columnas de masas (Compuesto de 2 columnas)?
+function granuEs2Cols() {
+  return granuEsCompuesto() && granuCompModo() === "2";
+}
+
 // Lee un campo numérico (null si está vacío / inválido)
 function granuNum(id) {
   const el = document.getElementById(id);
@@ -1679,7 +1689,7 @@ function initGranulometriaEvents() {
   if (w0Input) w0Input.addEventListener("input", updatePerdidaLive);
 
   // Método: en Compuesto los pesos salen del Control de Secado y K es automático
-  document.querySelectorAll('input[name="granu-metodo"]').forEach(r =>
+  document.querySelectorAll('input[name="granu-metodo"], input[name="granu-comp-cols"]').forEach(r =>
     r.addEventListener("change", aplicarMetodoGranu));
   aplicarMetodoGranu();
 
@@ -1699,10 +1709,19 @@ function initGranulometriaEvents() {
 
 function aplicarMetodoGranu() {
   const comp = granuEsCompuesto();
+  const es2 = granuEs2Cols();
   const cardSimple = document.getElementById("card-granu-simple-masas");
   const cardComp = document.getElementById("card-granu-compuesto-info");
-  if (cardSimple) cardSimple.classList.toggle("hidden", comp);
-  if (cardComp) cardComp.classList.toggle("hidden", !comp);
+  const cardModo = document.getElementById("card-granu-comp-modo");
+  if (cardModo) cardModo.classList.toggle("hidden", !comp);
+  if (cardSimple) cardSimple.classList.toggle("hidden", es2);
+  if (cardComp) cardComp.classList.toggle("hidden", !es2);
+  // Columna 2 (fina) solo en Compuesto de 2 columnas
+  const th1 = document.getElementById("th-granu-m1");
+  if (th1) th1.innerHTML = es2
+    ? 'Masa 1 · Gruesa<br><span style="font-weight:400;font-size:0.72rem;">M-1 (g)</span>'
+    : 'Masa Retenida<br><span style="font-weight:400;font-size:0.72rem;">(g)</span>';
+  document.querySelectorAll(".col-granu-m2").forEach(el => { el.style.display = es2 ? "" : "none"; });
 }
 
 function renderGranulometriaTable() {
@@ -1727,7 +1746,7 @@ function renderGranulometriaTable() {
         <td>
           <input type="number" step="0.01" class="input-control font-mono" id="granu-ret-${s.id}" placeholder="0.00" ${auto ? 'readonly tabindex="-1"' : ''}>
         </td>
-        <td>
+        <td class="col-granu-m2">
           <input type="number" step="0.01" class="input-control font-mono" id="granu-ret2-${s.id}" placeholder="0.00" ${auto ? 'readonly tabindex="-1"' : ''}>
         </td>
       </tr>
@@ -1795,7 +1814,7 @@ function clasificarAASHTO(p10, p40, p200, ll, ip) {
 // -------------------------------------------------------------------
 function calcularGranulometria() {
   try {
-    const compuesto = granuEsCompuesto();
+    const compuesto = granuEs2Cols();
     const obs = document.getElementById("granu-obs").value.trim();
 
     let m_total_sec = 0;       // masa seca total de la muestra
@@ -1809,7 +1828,7 @@ function calcularGranulometria() {
 
     // ¿Hay masas retenidas? Si no, se trabaja con los porcentajes escritos a mano
     const hayMasas = ASTM_SIEVES.some(s => s.id !== 'mmo' &&
-      ((granuNum(`granu-ret-${s.id}`) || 0) > 0 || (granuNum(`granu-ret2-${s.id}`) || 0) > 0));
+      ((granuNum(`granu-ret-${s.id}`) || 0) > 0 || (compuesto && (granuNum(`granu-ret2-${s.id}`) || 0) > 0)));
     let modoPct = false;
 
     if (!hayMasas) {
@@ -1923,8 +1942,8 @@ function calcularGranulometria() {
       let suma = 0, acum = 0;
       ASTM_SIEVES.forEach(s => {
         const m1 = s.id === 'mmo' ? 0 : Math.max(0, granuNum(`granu-ret-${s.id}`) || 0);
-        const m2 = s.id === 'mmo' ? 0 : Math.max(0, granuNum(`granu-ret2-${s.id}`) || 0);
-        const ret = m1 + m2;
+        const m2 = 0; // una sola columna: la masa 2 no se usa
+        const ret = m1;
         suma += ret;
         const parcial = (ret / masaSeca) * 100.0;
         acum += parcial;
@@ -2250,6 +2269,8 @@ function limpiarGranulometria() {
   });
   const metDefault = document.querySelector('input[name="granu-metodo"][value="a-compuesto"]');
   if (metDefault) metDefault.checked = true;
+  const colsDefault = document.querySelector('input[name="granu-comp-cols"][value="2"]');
+  if (colsDefault) colsDefault.checked = true;
   aplicarMetodoGranu();
 
   ASTM_SIEVES.forEach(s => {
@@ -2325,6 +2346,8 @@ function cargarDemoGranuSimple() {
 
 // Datos EXACTOS del formato UNI FIC AT-PR.4-F1 (Calicata C-1, Muestra M-1)
 function cargarDemoGranuCompuesto() {
+  const col2 = document.querySelector('input[name="granu-comp-cols"][value="2"]');
+  if (col2) col2.checked = true;
   const radio = document.querySelector('input[name="granu-metodo"][value="a-compuesto"]');
   if (radio) radio.checked = true;
   aplicarMetodoGranu();
@@ -3330,7 +3353,8 @@ function capturarEncabezadoGranu() {
   const metodoVal = metodoEl ? metodoEl.value : "";
   const metodoMap = {
     "a-simple": 'Método A — Tamizado Simple (T.M. < 3/4")',
-    "a-compuesto": 'Método A — Tamizado Compuesto (T.M. ≥ 3/4")',
+    "a-compuesto": (document.querySelector('input[name="granu-comp-cols"]:checked')?.value === "1")
+      ? 'Método A — Tamizado Compuesto, 1 columna (T.M. > 3/4")' : 'Método A — Tamizado Compuesto, 2 columnas (T.M. > 3/4")',
     "b-simple": 'Método B — Tamizado Simple (T.M. < N°4)'
   };
   const secado = {};

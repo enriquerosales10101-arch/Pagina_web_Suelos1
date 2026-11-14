@@ -1409,6 +1409,22 @@
         <!-- COLUMNA IZQUIERDA: ENTRADAS -->
         <div class="col-inputs">
 
+          <!-- LEER DATOS DESDE FOTO / PDF -->
+          <div class="form-card" id="card-granu-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto (o PDF) de la hoja de datos del ensayo. El programa lee los números, rellena los campos y calcula. <strong>Revisa siempre lo leído</strong> antes de usar los resultados (la letra manuscrita puede confundirse).</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="granu-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-granu-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="granu-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="granu-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
+
           <!-- DATOS DEL ENSAYO (encabezado) -->
           <div class="form-card">
             <div class="card-head">
@@ -1507,9 +1523,24 @@
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
                     name="granu-metodo" value="a-simple"> Método A — Tamizado Simple (T.M. &lt; 3/4")</label>
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="a-compuesto" checked> Método A — Tamizado Compuesto (T.M. &ge; 3/4")</label>
+                    name="granu-metodo" value="a-compuesto" checked> Método A — Tamizado Compuesto (T.M. &gt; 3/4")</label>
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
                     name="granu-metodo" value="b-simple"> Método B — Tamizado Simple (T.M. &lt; N°4)</label>
+              </div>
+            </div>
+
+            <!-- Modalidad cuando es Compuesto: 2 columnas o 1 columna -->
+            <div class="form-group" id="card-granu-comp-modo" style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border-color);">
+              <label style="font-size:0.82rem; font-weight:700; color:var(--primary);">Modalidad del Tamizado Compuesto:</label>
+              <div style="display:flex; gap:1.2rem; flex-wrap:wrap; margin-top:0.3rem; font-size:0.85rem;">
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                  <input type="radio" name="granu-comp-cols" value="2" checked>
+                  <span><strong>2 columnas</strong> (M-1 gruesa + M-2 fina, con factor K)</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                  <input type="radio" name="granu-comp-cols" value="1">
+                  <span><strong>1 columna</strong> (masa retenida consolidada)</span>
+                </label>
               </div>
             </div>
           </div>
@@ -1660,8 +1691,8 @@
                     <th style="width: 45px;">N.°</th>
                     <th>Tamiz (ASTM E11)</th>
                     <th>Abertura (mm)</th>
-                    <th>Masa 1 · Gruesa<br><span style="font-weight:400;font-size:0.72rem;">M-1 (g)</span></th>
-                    <th>Masa 2 · Fina<br><span style="font-weight:400;font-size:0.72rem;">M-2 (g)</span></th>
+                    <th id="th-granu-m1">Masa 1 · Gruesa<br><span style="font-weight:400;font-size:0.72rem;">M-1 (g)</span></th>
+                    <th id="th-granu-m2" class="col-granu-m2">Masa 2 · Fina<br><span style="font-weight:400;font-size:0.72rem;">M-2 (g)</span></th>
                   </tr>
                 </thead>
                 <tbody id="tbody-granu-inputs">
@@ -2431,6 +2462,7 @@
 
   <!-- Script principal de la aplicación -->
   <script src="js/app.js"></script>
+  <script src="js/lector-datos.js"></script>
   <!-- Informes PDF con formato de laboratorio (UNI): solo cambia la exportación -->
   <script src="js/informe-uni.js"></script>
   <!-- Portada simple + asistente de Clasificación -->
