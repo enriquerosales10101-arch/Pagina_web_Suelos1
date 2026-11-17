@@ -527,7 +527,7 @@ function calcularHumedad() {
       if (!mrVal && !mhVal && !msVal) continue;
 
       if (!mrVal || !mhVal || !msVal) {
-        throw new Error(`En la fila ${i}, complete las 3 masas (Cápsula, Cáp.+Húmedo, Cáp.+Seco) o déjela vacía.`);
+        throw new Error(`En la fila ${i}, complete las 3 masas (Masa del recipiente M1, Recipiente + suelo húmedo M2, Recipiente + suelo seco M3) o déjela vacía.`);
       }
 
       const mr = parseFloat(mrVal);
@@ -541,13 +541,13 @@ function calcularHumedad() {
         throw new Error(`Las masas en la fila ${i} no pueden ser negativas.`);
       }
       if (mh <= mr) {
-        throw new Error(`En la fila ${i}, la masa de suelo húmedo + cápsula (M1) debe ser mayor a la masa de la cápsula (Mt).`);
+        throw new Error(`En la fila ${i}, la masa del recipiente + suelo húmedo (M2) debe ser mayor a la masa del recipiente (M1).`);
       }
       if (ms <= mr) {
-        throw new Error(`En la fila ${i}, la masa de suelo seco + cápsula (M2) debe ser mayor a la masa de la cápsula (Mt).`);
+        throw new Error(`En la fila ${i}, la masa del recipiente + suelo seco (M3) debe ser mayor a la masa del recipiente (M1).`);
       }
       if (mh < ms) {
-        throw new Error(`En la fila ${i}, la masa húmeda (${mh}g) no puede ser menor a la masa seca (${ms}g).`);
+        throw new Error(`En la fila ${i}, la masa M2 (${mh}g) no puede ser menor a la masa M3 (${ms}g).`);
       }
 
       const mw = mh - ms;
@@ -602,7 +602,7 @@ function renderResultadosHumedad() {
   document.getElementById("hum-results-placeholder").classList.add("hidden");
   document.getElementById("hum-results-content").classList.remove("hidden");
 
-  document.getElementById("hum-res-promedio").textContent = `${h.promedio.toFixed(2)} %`;
+  document.getElementById("hum-res-promedio").textContent = `${h.promedio.toFixed(1)} %`;
   document.getElementById("hum-res-ndeterminaciones").textContent = `Basado en ${h.determinaciones.length} determinación(es) • Horno a ${h.temp.toFixed(1)} °C (${h.tiempo.toFixed(1)} h)`;
 
   const tbody = document.getElementById("tbody-hum-breakdown");
@@ -613,9 +613,9 @@ function renderResultadosHumedad() {
     tr.innerHTML = `
       <td class="text-center font-bold text-accent">${d.num}</td>
       <td class="text-center font-bold">${d.id}</td>
-      <td class="font-mono text-right">${d.mw.toFixed(2)}</td>
-      <td class="font-mono text-right">${d.mss.toFixed(2)}</td>
-      <td class="font-mono text-right font-bold text-primary">${d.w.toFixed(2)} %</td>
+      <td class="font-mono text-right">${d.mw.toFixed(1)}</td>
+      <td class="font-mono text-right">${d.mss.toFixed(1)}</td>
+      <td class="font-mono text-right font-bold text-primary">${d.w.toFixed(1)} %</td>
     `;
     tbody.appendChild(tr);
   });
@@ -1373,8 +1373,8 @@ function updateDashboardSummary() {
   const { humedad, volumetrico, gravedad } = GeoState.ensayos;
 
   if (humedad.calculado && humedad.promedio !== null) {
-    document.getElementById("val-preview-w").textContent = `${humedad.promedio.toFixed(2)} %`;
-    document.getElementById("td-sum-w").textContent = `${humedad.promedio.toFixed(2)}`;
+    document.getElementById("val-preview-w").textContent = `${humedad.promedio.toFixed(1)} %`;
+    document.getElementById("td-sum-w").textContent = `${humedad.promedio.toFixed(1)}`;
     document.getElementById("td-status-w").innerHTML = `<span class="badge badge-success">Completado</span>`;
   } else {
     document.getElementById("val-preview-w").textContent = "—";
@@ -3519,9 +3519,9 @@ function generarPDFIndividual(tipo) {
         <td style="text-align: right;">${d.mr.toFixed(2)}</td>
         <td style="text-align: right;">${d.mh.toFixed(2)}</td>
         <td style="text-align: right;">${d.ms.toFixed(2)}</td>
-        <td style="text-align: right;">${d.mw.toFixed(2)}</td>
-        <td style="text-align: right;">${d.mss.toFixed(2)}</td>
-        <td style="text-align: right; font-weight: bold; color: #1f2a44;">${d.w.toFixed(2)} %</td>
+        <td style="text-align: right;">${d.mw.toFixed(1)}</td>
+        <td style="text-align: right;">${d.mss.toFixed(1)}</td>
+        <td style="text-align: right; font-weight: bold; color: #1f2a44;">${d.w.toFixed(1)} %</td>
       </tr>
     `).join("");
 
@@ -3544,10 +3544,10 @@ function generarPDFIndividual(tipo) {
           <thead>
             <tr>
               <th>Det.</th>
-              <th>Recipiente</th>
-              <th>M. Recipiente (Mt) [g]</th>
-              <th>M. Rec.+Húm. (M1) [g]</th>
-              <th>M. Rec.+Seco (M2) [g]</th>
+              <th>N° de Recipiente</th>
+              <th>Masa del Recipiente (M1) [g]</th>
+              <th>Masa del Recipiente + Masa del Suelo Húmedo (M2) [g]</th>
+              <th>Masa del Recipiente + Masa del Suelo Seco (M3) [g]</th>
               <th>Masa Agua (Mw) [g]</th>
               <th>Masa Seca (Ms) [g]</th>
               <th>Humedad (w) [%]</th>
@@ -3557,7 +3557,7 @@ function generarPDFIndividual(tipo) {
             ${filasHTML}
             <tr style="background: #eceff4; font-weight: bold;">
               <td colspan="7" style="text-align: right; padding-right: 10px;">PROMEDIO DE CONTENIDO DE HUMEDAD (w):</td>
-              <td style="text-align: right; font-size: 9.5pt; color: #1f2a44;">${h.promedio.toFixed(2)} %</td>
+              <td style="text-align: right; font-size: 9.5pt; color: #1f2a44;">${h.promedio.toFixed(1)} %</td>
             </tr>
           </tbody>
         </table>
@@ -3902,9 +3902,9 @@ function generarPDFConsolidado() {
         <td style="text-align: right;">${d.mr.toFixed(2)}</td>
         <td style="text-align: right;">${d.mh.toFixed(2)}</td>
         <td style="text-align: right;">${d.ms.toFixed(2)}</td>
-        <td style="text-align: right;">${d.mw.toFixed(2)}</td>
-        <td style="text-align: right;">${d.mss.toFixed(2)}</td>
-        <td style="text-align: right; font-weight: bold;">${d.w.toFixed(2)} %</td>
+        <td style="text-align: right;">${d.mw.toFixed(1)}</td>
+        <td style="text-align: right;">${d.mss.toFixed(1)}</td>
+        <td style="text-align: right; font-weight: bold;">${d.w.toFixed(1)} %</td>
       </tr>
     `).join("");
 
@@ -3913,10 +3913,10 @@ function generarPDFConsolidado() {
       <table class="pdf-data-table">
         <thead>
           <tr>
-            <th>Recipiente</th>
-            <th>Mt [g]</th>
-            <th>M1 (Húmedo) [g]</th>
-            <th>M2 (Seco) [g]</th>
+            <th>N° de Recipiente</th>
+            <th>M1 Recipiente [g]</th>
+            <th>M2 Recip.+Suelo Húmedo [g]</th>
+            <th>M3 Recip.+Suelo Seco [g]</th>
             <th>Mw (Agua) [g]</th>
             <th>Ms (Seco) [g]</th>
             <th>Humedad (w)</th>
@@ -3926,7 +3926,7 @@ function generarPDFConsolidado() {
           ${filas}
           <tr style="background: #f1f5f9; font-weight: bold;">
             <td colspan="6" style="text-align: right;">PROMEDIO DE CONTENIDO DE HUMEDAD:</td>
-            <td style="text-align: right; color: #1f2a44;">${humedad.promedio.toFixed(2)} %</td>
+            <td style="text-align: right; color: #1f2a44;">${humedad.promedio.toFixed(1)} %</td>
           </tr>
         </tbody>
       </table>
@@ -4045,7 +4045,7 @@ function generarPDFConsolidado() {
           <tr>
             <td>Contenido de Humedad Natural</td>
             <td><strong>w</strong></td>
-            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${humedad.calculado ? humedad.promedio.toFixed(2) : '—'}</td>
+            <td style="text-align: right; font-weight: bold; color: #1f2a44;">${humedad.calculado ? humedad.promedio.toFixed(1) : '—'}</td>
             <td>%</td>
             <td>ASTM D2216 / NTP 339.127</td>
           </tr>
@@ -4353,7 +4353,7 @@ function generarPDFGeneral() {
     <table class="pdf-data-table">
       <thead><tr><th>Parámetro</th><th>Símbolo</th><th>Valor</th><th>Unidad</th><th>Norma / Método</th></tr></thead>
       <tbody>
-        <tr><td>Contenido de Humedad Natural</td><td><strong>w</strong></td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${humedad.calculado ? humedad.promedio.toFixed(2) : '—'}</td><td>%</td><td>ASTM D2216</td></tr>
+        <tr><td>Contenido de Humedad Natural</td><td><strong>w</strong></td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${humedad.calculado ? humedad.promedio.toFixed(1) : '—'}</td><td>%</td><td>ASTM D2216</td></tr>
         <tr><td>Densidad Natural Húmeda</td><td><strong>ρm</strong></td><td style="text-align:right;font-weight:bold;">${volumetrico.calculado ? volumetrico.rho_humeda.toFixed(3) : '—'}</td><td>g/cm³</td><td>ASTM D7263</td></tr>
         <tr><td>Peso Volumétrico Húmedo</td><td><strong>γm</strong></td><td style="text-align:right;font-weight:bold;color:#1f2a44;">${volumetrico.calculado ? volumetrico.gamma_kn_m3.toFixed(3) : '—'}</td><td>kN/m³</td><td>ASTM D7263</td></tr>
         <tr><td>Densidad Seca</td><td><strong>ρd</strong></td><td style="text-align:right;font-weight:bold;">${(volumetrico.calculado && volumetrico.rho_seca) ? volumetrico.rho_seca.toFixed(3) : '—'}</td><td>g/cm³</td><td>ASTM D7263</td></tr>

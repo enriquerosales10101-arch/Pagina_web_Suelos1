@@ -865,10 +865,10 @@
                 <thead>
                   <tr>
                     <th style="width: 45px;">N.°</th>
-                    <th>Identificación Cápsula</th>
-                    <th>Masa del Recipiente (Mc) [g]</th>
-                    <th>Masa del Suelo Húmedo (M₁) [g]</th>
-                    <th>Masa de Suelo Seco (M₂) [g]</th>
+                    <th>N° de Recipiente</th>
+                    <th>Masa del Recipiente (M₁) [g]</th>
+                    <th>Masa del Recipiente + Masa del Suelo Húmedo (M₂) [g]</th>
+                    <th>Masa del Recipiente + Masa del Suelo Seco (M₃) [g]</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-humedad-inputs">
@@ -927,7 +927,7 @@
                   <thead>
                     <tr>
                       <th>Det.</th>
-                      <th>Cápsula</th>
+                      <th>N° de Recipiente</th>
                       <th>Masa Agua (Ww) [g]</th>
                       <th>Masa Seca (Ws) [g]</th>
                       <th>Humedad (w) [%]</th>
@@ -940,8 +940,8 @@
               <!-- Fórmulas Aplicadas -->
               <div class="formula-box">
                 <span class="formula-title">Fórmulas normativas:</span>
-                <code>Ww = M₁ - M₂</code> &nbsp;|&nbsp;
-                <code>Ws = M₂ - Mc</code> &nbsp;|&nbsp;
+                <code>Ww = M₂ - M₃</code> &nbsp;|&nbsp;
+                <code>Ws = M₃ - M₁</code> &nbsp;|&nbsp;
                 <code>w = (Ww / Ws) × 100</code>
               </div>
             </div>

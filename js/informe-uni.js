@@ -564,7 +564,7 @@
     const filas = dets.map(x => `<tr>
       <td class="c">${x.num}</td><td class="c b">${esc(x.id)}</td>
       <td class="c">${num(x.mr, 2)}</td><td class="c">${num(x.mh, 2)}</td><td class="c">${num(x.ms, 2)}</td>
-      <td class="c">${num(x.mw, 2)}</td><td class="c">${num(x.mss, 2)}</td><td class="c b">${num(x.w, 2)}</td></tr>`).join("");
+      <td class="c">${num(x.mw, 1)}</td><td class="c">${num(x.mss, 1)}</td><td class="c b">${num(x.w, 1)}</td></tr>`).join("");
 
     const cuerpo = `
       <table style="width:100%;margin-top:3mm;"><tr>
@@ -580,23 +580,23 @@
         <td style="width:42%;vertical-align:top;padding:0;">
           <table class="bx">
             <tr><th class="hd">Contenido de humedad promedio (w)</th></tr>
-            <tr><td class="c b" style="font-size:16pt;padding:4mm 0;">${num(h.promedio, 2)} %</td></tr>
+            <tr><td class="c b" style="font-size:16pt;padding:4mm 0;">${num(h.promedio, 1)} %</td></tr>
           </table>
         </td></tr></table>
 
       <div class="sec">REGISTRO DE PESADAS Y RESULTADOS</div>
       <table class="bx">
-        <tr><th class="hd">Det.</th><th class="hd">Recipiente N°</th>
-          <th class="hd">Masa del recipiente M<sub>c</sub> (g)</th>
-          <th class="hd">Recipiente + suelo húmedo M<sub>1</sub> (g)</th>
-          <th class="hd">Recipiente + suelo seco M<sub>2</sub> (g)</th>
+        <tr><th class="hd">Det.</th><th class="hd">N° de recipiente</th>
+          <th class="hd">Masa del recipiente M<sub>1</sub> (g)</th>
+          <th class="hd">Masa del recipiente + masa del suelo húmedo M<sub>2</sub> (g)</th>
+          <th class="hd">Masa del recipiente + masa del suelo seco M<sub>3</sub> (g)</th>
           <th class="hd">Masa de agua M<sub>w</sub> (g)</th>
           <th class="hd">Masa de suelo seco M<sub>s</sub> (g)</th>
           <th class="hd">Humedad w (%)</th></tr>
         ${filas}
-        <tr><td class="b r" colspan="7">Promedio del contenido de humedad (w)</td><td class="c b">${num(h.promedio, 2)}</td></tr>
+        <tr><td class="b r" colspan="7">Promedio del contenido de humedad (w)</td><td class="c b">${num(h.promedio, 1)}</td></tr>
       </table>
-      <div style="font-size:7pt;margin-top:1.5mm;">M<sub>w</sub> = M<sub>1</sub> − M<sub>2</sub> &nbsp;•&nbsp; M<sub>s</sub> = M<sub>2</sub> − M<sub>c</sub> &nbsp;•&nbsp; w = (M<sub>w</sub> / M<sub>s</sub>) × 100</div>`;
+      <div style="font-size:7pt;margin-top:1.5mm;">M<sub>w</sub> = M<sub>2</sub> − M<sub>3</sub> &nbsp;•&nbsp; M<sub>s</sub> = M<sub>3</sub> − M<sub>1</sub> &nbsp;•&nbsp; w = (M<sub>w</sub> / M<sub>s</sub>) × 100</div>`;
 
     emitirInforme("DETERMINACIÓN DEL CONTENIDO DE HUMEDAD", "ASTM D2216 • NTP 339.127 • MTC E108",
       cuerpo, d, obsLista(h.observaciones), nombreArchivo("Humedad"));

@@ -833,9 +833,9 @@ class ContenidoHumedad(BaseEnsayo):
         self.f_tabla = ctk.CTkFrame(self.card_pesadas, fg_color="transparent")
         self.f_tabla.pack(fill="x", padx=6, pady=4)
 
-        headers = ["N°", "ID Cápsula", "Cápsula (Mt) [g]", "Cáp.+Húmedo (M1) [g]", "Cáp.+Seco (M2) [g]"]
-        cols_w = [30, 90, 110, 120, 120]
-        h_frame = ctk.CTkFrame(self.f_tabla, fg_color=CARD_BG_ALT, height=26)
+        headers = ["N°", "N° de\nrecipiente", "Masa del\nrecipiente (M1) [g]", "Masa del recipiente +\nmasa del suelo húmedo (M2) [g]", "Masa del recipiente +\nmasa del suelo seco (M3) [g]"]
+        cols_w = [30, 85, 120, 170, 170]
+        h_frame = ctk.CTkFrame(self.f_tabla, fg_color=CARD_BG_ALT, height=40)
         h_frame.pack(fill="x", pady=2)
         for t, w in zip(headers, cols_w):
             ctk.CTkLabel(h_frame, text=t, font=ctk.CTkFont(size=10, weight="bold"), text_color=NEUTRAL_HEADING, width=w).pack(side="left", padx=2)
@@ -880,9 +880,9 @@ class ContenidoHumedad(BaseEnsayo):
                     raise ValueError(f"En la fila {r['num']}, complete todas las masas requeridas.")
                 mr, mh, ms = float(mr_val), float(mh_val), float(ms_val)
                 if mh <= mr or ms <= mr:
-                    raise ValueError(f"En la fila {r['num']}, las masas húmeda y seca deben ser mayores que la cápsula.")
+                    raise ValueError(f"En la fila {r['num']}, las masas (M2) y (M3) deben ser mayores que la masa del recipiente (M1).")
                 if mh < ms:
-                    raise ValueError(f"En la fila {r['num']}, la masa húmeda no puede ser menor a la seca.")
+                    raise ValueError(f"En la fila {r['num']}, la masa del recipiente + suelo húmedo (M2) no puede ser menor a la del recipiente + suelo seco (M3).")
                 mw = mh - ms
                 mss = ms - mr
                 w = (mw / mss) * 100.0
@@ -906,7 +906,7 @@ class ContenidoHumedad(BaseEnsayo):
             # Sincronizar en el controlador
             self.controller.geo_state["ensayos"]["humedad"] = self.datos_calculados
             self.mostrar_resultados()
-            messagebox.showinfo("Cálculo Exitoso", f"Contenido de Humedad Promedio calculado:\n\nw = {prom:.2f} %")
+            messagebox.showinfo("Cálculo Exitoso", f"Contenido de Humedad Promedio calculado:\n\nw = {prom:.1f} %")
 
         except Exception as e:
             messagebox.showerror("Error en Humedad", str(e))
@@ -920,12 +920,12 @@ class ContenidoHumedad(BaseEnsayo):
         res_card = ctk.CTkFrame(self.contenedor_resultados, fg_color=PRIMARY_LIGHT, corner_radius=8, border_width=1, border_color=PRIMARY_BORDER)
         res_card.pack(fill="x", pady=(4, 10))
         ctk.CTkLabel(res_card, text="CONTENIDO DE HUMEDAD PROMEDIO (w):", font=ctk.CTkFont(size=11, weight="bold"), text_color=PRIMARY).pack(pady=(8, 2))
-        ctk.CTkLabel(res_card, text=f"{d['promedio']:.2f} %", font=ctk.CTkFont(size=26, weight="bold"), text_color=PRIMARY).pack(pady=(0, 8))
+        ctk.CTkLabel(res_card, text=f"{d['promedio']:.1f} %", font=ctk.CTkFont(size=26, weight="bold"), text_color=PRIMARY).pack(pady=(0, 8))
 
         # Tabla de resumen
         t_frame = ctk.CTkFrame(self.contenedor_resultados, fg_color="transparent")
         t_frame.pack(fill="x", pady=4)
-        headers = ["N°", "ID", "M. Agua (g)", "M. Seca (g)", "Humedad (w)"]
+        headers = ["N°", "N° recipiente", "M. Agua (g)", "M. Seca (g)", "Humedad (w)"]
         cols_w = [30, 80, 100, 100, 110]
         hf = ctk.CTkFrame(t_frame, fg_color=CARD_BG_ALT, height=26)
         hf.pack(fill="x", pady=2)
@@ -937,9 +937,9 @@ class ContenidoHumedad(BaseEnsayo):
             rf.pack(fill="x", pady=1)
             ctk.CTkLabel(rf, text=str(det["num"]), font=ctk.CTkFont(size=10), width=30).pack(side="left", padx=2)
             ctk.CTkLabel(rf, text=det["id"], font=ctk.CTkFont(size=10, weight="bold"), width=80).pack(side="left", padx=2)
-            ctk.CTkLabel(rf, text=f"{det['mw']:.2f}", font=ctk.CTkFont(size=10), width=100).pack(side="left", padx=2)
-            ctk.CTkLabel(rf, text=f"{det['mss']:.2f}", font=ctk.CTkFont(size=10), width=100).pack(side="left", padx=2)
-            ctk.CTkLabel(rf, text=f"{det['w']:.2f} %", font=ctk.CTkFont(size=10, weight="bold"), text_color=ACCENT_GREEN, width=110).pack(side="left", padx=2)
+            ctk.CTkLabel(rf, text=f"{det['mw']:.1f}", font=ctk.CTkFont(size=10), width=100).pack(side="left", padx=2)
+            ctk.CTkLabel(rf, text=f"{det['mss']:.1f}", font=ctk.CTkFont(size=10), width=100).pack(side="left", padx=2)
+            ctk.CTkLabel(rf, text=f"{det['w']:.1f} %", font=ctk.CTkFont(size=10, weight="bold"), text_color=ACCENT_GREEN, width=110).pack(side="left", padx=2)
 
     def cargar_demo(self):
         self.filas_pesadas[0]["id"].delete(0, "end"); self.filas_pesadas[0]["id"].insert(0, "T2-91")
@@ -986,15 +986,15 @@ class ContenidoHumedad(BaseEnsayo):
             elems.append(Spacer(1, 8))
 
             elems.append(Paragraph("REGISTRO DE PESADAS Y RESULTADOS", est["seccion"]))
-            t_data = [["N°", "Cápsula", "Masa Cápsula (g)", "Masa Cáp.+Húmedo (g)", "Masa Cáp.+Seco (g)", "Masa Agua (g)", "Masa Seca (g)", "Humedad (%)"]]
+            t_data = [["N°", "N° de\nrecipiente", "Masa del\nrecipiente M1 (g)", "Masa recip. + suelo\nhúmedo M2 (g)", "Masa recip. + suelo\nseco M3 (g)", "Masa de\nagua Mw (g)", "Masa de suelo\nseco Ms (g)", "Humedad\nw (%)"]]
             for d in self.datos_calculados["determinaciones"]:
                 t_data.append([
                     str(d["num"]), d["id"], f"{d['mr']:.2f}", f"{d['mh']:.2f}", f"{d['ms']:.2f}",
-                    f"{d['mw']:.2f}", f"{d['mss']:.2f}", f"{d['w']:.2f} %"
+                    f"{d['mw']:.1f}", f"{d['mss']:.1f}", f"{d['w']:.1f} %"
                 ])
-            t_data.append(["", "", "", "", "", "", "PROMEDIO (w):", f"{self.datos_calculados['promedio']:.2f} %"])
+            t_data.append(["", "", "", "", "", "", "PROMEDIO (w):", f"{self.datos_calculados['promedio']:.1f} %"])
 
-            tabla = Table(t_data, colWidths=[25, 60, 80, 95, 95, 65, 65, 75])
+            tabla = Table(t_data, colWidths=[25, 55, 75, 100, 100, 60, 65, 60])
             tabla.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(PRIMARY)),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
@@ -1799,6 +1799,14 @@ class LimitesAtterberg(BaseEnsayo):
         )
         self.chk_np.pack(padx=12, pady=8, anchor="w")
 
+        # Tarjeta Condiciones / Tipo de Muestra
+        f_tm = ctk.CTkFrame(scroll_in, fg_color=CARD_BG, corner_radius=8, border_width=1, border_color=BORDER_COLOR)
+        f_tm.pack(fill="x", pady=(0, 6))
+        ctk.CTkLabel(f_tm, text="Tipo de Muestra:", font=ctk.CTkFont(size=10, weight="bold"), text_color=NEUTRAL_HEADING).pack(side="left", padx=10, pady=6)
+        self.txt_tipo_muestra = ctk.CTkEntry(f_tm, height=26, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+        self.txt_tipo_muestra.insert(0, "Pasante malla N°40 (ASTM D4318)")
+        self.txt_tipo_muestra.pack(side="left", fill="x", expand=True, padx=8, pady=6)
+
         # Tarjeta Límite Líquido
         self.card_ll = ctk.CTkFrame(scroll_in, fg_color=CARD_BG, corner_radius=8, border_width=1, border_color=BORDER_COLOR)
         self.card_ll.pack(fill="x", pady=4)
@@ -1810,27 +1818,34 @@ class LimitesAtterberg(BaseEnsayo):
         self.filas_ll = []
         f_tll = ctk.CTkFrame(self.card_ll, fg_color="transparent")
         f_tll.pack(fill="x", padx=6, pady=4)
-        headers_ll = ["N°", "N° Golpes", "Cáp.+Húmedo [g]", "Cáp.+Seco [g]", "Cápsula (Mt) [g]"]
-        cols_wll = [30, 80, 120, 120, 110]
+        headers_ll = ["N°", "Recipiente", "Intervalo", "N° Golpes", "Cáp.+Húmedo [g]", "Cáp.+Seco [g]", "Recipiente (Mc) [g]"]
+        cols_wll = [25, 65, 65, 65, 105, 105, 95]
         hf_ll = ctk.CTkFrame(f_tll, fg_color=CARD_BG_ALT, height=26)
         hf_ll.pack(fill="x", pady=2)
         for h, w in zip(headers_ll, cols_wll):
             ctk.CTkLabel(hf_ll, text=h, font=ctk.CTkFont(size=9, weight="bold"), text_color=NEUTRAL_HEADING, width=w).pack(side="left", padx=2)
 
+        intervalos_def = ["25–35", "20–30", "15–25", "10–20"]
         for i in range(1, 5):
             rf = ctk.CTkFrame(f_tll, fg_color="transparent")
             rf.pack(fill="x", pady=1)
-            ctk.CTkLabel(rf, text=str(i), font=ctk.CTkFont(size=10, weight="bold"), text_color=PRIMARY, width=30).pack(side="left", padx=2)
-            e_g = ctk.CTkEntry(rf, height=24, width=80, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            ctk.CTkLabel(rf, text=str(i), font=ctk.CTkFont(size=10, weight="bold"), text_color=PRIMARY, width=25).pack(side="left", padx=2)
+            e_id = ctk.CTkEntry(rf, height=24, width=65, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_id.insert(0, f"R-{i}")
+            e_id.pack(side="left", padx=2)
+            e_inter = ctk.CTkEntry(rf, height=24, width=65, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_inter.insert(0, intervalos_def[i - 1])
+            e_inter.pack(side="left", padx=2)
+            e_g = ctk.CTkEntry(rf, height=24, width=65, fg_color="#FFFFFF", border_color=BORDER_COLOR)
             e_g.pack(side="left", padx=2)
-            e_mh = ctk.CTkEntry(rf, height=24, width=120, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_mh = ctk.CTkEntry(rf, height=24, width=105, fg_color="#FFFFFF", border_color=BORDER_COLOR)
             e_mh.pack(side="left", padx=2)
-            e_ms = ctk.CTkEntry(rf, height=24, width=120, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_ms = ctk.CTkEntry(rf, height=24, width=105, fg_color="#FFFFFF", border_color=BORDER_COLOR)
             e_ms.pack(side="left", padx=2)
-            e_cap = ctk.CTkEntry(rf, height=24, width=110, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_cap = ctk.CTkEntry(rf, height=24, width=95, fg_color="#FFFFFF", border_color=BORDER_COLOR)
             e_cap.insert(0, "14.00")
             e_cap.pack(side="left", padx=2)
-            self.filas_ll.append({"num": i, "golpes": e_g, "mh": e_mh, "ms": e_ms, "cap": e_cap})
+            self.filas_ll.append({"num": i, "id": e_id, "intervalo": e_inter, "golpes": e_g, "mh": e_mh, "ms": e_ms, "cap": e_cap})
 
         # Tarjeta Límite Plástico
         self.card_lp = ctk.CTkFrame(scroll_in, fg_color=CARD_BG, corner_radius=8, border_width=1, border_color=BORDER_COLOR)
@@ -1843,8 +1858,8 @@ class LimitesAtterberg(BaseEnsayo):
         self.filas_lp = []
         f_tlp = ctk.CTkFrame(self.card_lp, fg_color="transparent")
         f_tlp.pack(fill="x", padx=6, pady=4)
-        headers_lp = ["N°", "Cáp.+Húmedo [g]", "Cáp.+Seco [g]", "Cápsula (Mt) [g]"]
-        cols_wlp = [30, 140, 140, 130]
+        headers_lp = ["N°", "Recipiente", "Cáp.+Húmedo [g]", "Cáp.+Seco [g]", "Recipiente (Mc) [g]"]
+        cols_wlp = [25, 80, 130, 130, 110]
         hf_lp = ctk.CTkFrame(f_tlp, fg_color=CARD_BG_ALT, height=26)
         hf_lp.pack(fill="x", pady=2)
         for h, w in zip(headers_lp, cols_wlp):
@@ -1853,15 +1868,18 @@ class LimitesAtterberg(BaseEnsayo):
         for i in range(1, 3):
             rf = ctk.CTkFrame(f_tlp, fg_color="transparent")
             rf.pack(fill="x", pady=1)
-            ctk.CTkLabel(rf, text=str(i), font=ctk.CTkFont(size=10, weight="bold"), text_color=PRIMARY, width=30).pack(side="left", padx=2)
-            e_mh = ctk.CTkEntry(rf, height=24, width=140, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            ctk.CTkLabel(rf, text=str(i), font=ctk.CTkFont(size=10, weight="bold"), text_color=PRIMARY, width=25).pack(side="left", padx=2)
+            e_id = ctk.CTkEntry(rf, height=24, width=80, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_id.insert(0, f"P-{i}")
+            e_id.pack(side="left", padx=2)
+            e_mh = ctk.CTkEntry(rf, height=24, width=130, fg_color="#FFFFFF", border_color=BORDER_COLOR)
             e_mh.pack(side="left", padx=2)
-            e_ms = ctk.CTkEntry(rf, height=24, width=140, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_ms = ctk.CTkEntry(rf, height=24, width=130, fg_color="#FFFFFF", border_color=BORDER_COLOR)
             e_ms.pack(side="left", padx=2)
-            e_cap = ctk.CTkEntry(rf, height=24, width=130, fg_color="#FFFFFF", border_color=BORDER_COLOR)
+            e_cap = ctk.CTkEntry(rf, height=24, width=110, fg_color="#FFFFFF", border_color=BORDER_COLOR)
             e_cap.insert(0, "14.00")
             e_cap.pack(side="left", padx=2)
-            self.filas_lp.append({"num": i, "mh": e_mh, "ms": e_ms, "cap": e_cap})
+            self.filas_lp.append({"num": i, "id": e_id, "mh": e_mh, "ms": e_ms, "cap": e_cap})
 
         # Botonera
         b_bar = ctk.CTkFrame(self.panel_izquierdo, fg_color="transparent")
@@ -1906,7 +1924,9 @@ class LimitesAtterberg(BaseEnsayo):
                     raise ValueError(f"Datos inválidos en fila {r['num']} del Límite Líquido.")
                 m_seco = ms - cap
                 w = ((mh - ms) / m_seco) * 100.0
-                ll_pts.append({"num": r["num"], "golpes": g, "w": w, "log_g": math.log10(g)})
+                id_val = r["id"].get().strip() or f"R-{r['num']}"
+                inter_val = r["intervalo"].get().strip()
+                ll_pts.append({"num": r["num"], "id": id_val, "intervalo": inter_val, "golpes": g, "w": w, "log_g": math.log10(g)})
 
             if len(ll_pts) < 2:
                 raise ValueError("Se requieren al menos 2 determinaciones de Límite Líquido.")
@@ -1927,14 +1947,16 @@ class LimitesAtterberg(BaseEnsayo):
                 if ms <= cap or mh < ms:
                     raise ValueError(f"Datos inválidos en fila {r['num']} del Límite Plástico.")
                 w = ((mh - ms) / (ms - cap)) * 100.0
-                lp_pts.append({"num": r["num"], "w": w})
+                id_val = r["id"].get().strip() or f"P-{r['num']}"
+                lp_pts.append({"num": r["num"], "id": id_val, "w": w})
 
             lp = sum(p["w"] for p in lp_pts) / len(lp_pts) if lp_pts else None
             ip = (ll - lp) if lp is not None else None
 
             self.datos_calculados = {
                 "np": False, "ll": ll, "lp": lp, "ip": ip,
-                "m": m, "b": b, "r2": r2, "ll_pts": ll_pts, "lp_pts": lp_pts
+                "m": m, "b": b, "r2": r2, "ll_pts": ll_pts, "lp_pts": lp_pts,
+                "tipo_muestra": self.txt_tipo_muestra.get().strip()
             }
             self.calculado = True
             self.controller.geo_state["ensayos"]["atterberg"] = self.datos_calculados
@@ -2008,15 +2030,28 @@ class LimitesAtterberg(BaseEnsayo):
     def cargar_demo(self):
         self.var_np.set(False)
         self.toggle_np()
-        demos_ll = [[33, 38.95, 32.10], [27, 40.55, 33.05], [21, 37.60, 30.75], [15, 39.10, 31.60]]
-        for i, (g, mh, ms) in enumerate(demos_ll):
+        self.txt_tipo_muestra.delete(0, "end")
+        self.txt_tipo_muestra.insert(0, "Pasante malla N°40 (ASTM D4318)")
+        demos_ll = [
+            ["R-01", "25–35", 33, 38.95, 32.10],
+            ["R-02", "20–30", 27, 40.55, 33.05],
+            ["R-03", "15–25", 21, 37.60, 30.75],
+            ["R-04", "10–20", 15, 39.10, 31.60]
+        ]
+        for i, (cid, inter, g, mh, ms) in enumerate(demos_ll):
+            self.filas_ll[i]["id"].delete(0, "end"); self.filas_ll[i]["id"].insert(0, cid)
+            self.filas_ll[i]["intervalo"].delete(0, "end"); self.filas_ll[i]["intervalo"].insert(0, inter)
             self.filas_ll[i]["golpes"].delete(0, "end"); self.filas_ll[i]["golpes"].insert(0, str(g))
             self.filas_ll[i]["mh"].delete(0, "end"); self.filas_ll[i]["mh"].insert(0, f"{mh:.2f}")
             self.filas_ll[i]["ms"].delete(0, "end"); self.filas_ll[i]["ms"].insert(0, f"{ms:.2f}")
             self.filas_ll[i]["cap"].delete(0, "end"); self.filas_ll[i]["cap"].insert(0, "14.00")
 
-        demos_lp = [[24.30, 22.35, 14.10], [25.15, 23.05, 14.00]]
-        for i, (mh, ms, cap) in enumerate(demos_lp):
+        demos_lp = [
+            ["P-01", 24.30, 22.35, 14.10],
+            ["P-02", 25.15, 23.05, 14.00]
+        ]
+        for i, (cid, mh, ms, cap) in enumerate(demos_lp):
+            self.filas_lp[i]["id"].delete(0, "end"); self.filas_lp[i]["id"].insert(0, cid)
             self.filas_lp[i]["mh"].delete(0, "end"); self.filas_lp[i]["mh"].insert(0, f"{mh:.2f}")
             self.filas_lp[i]["ms"].delete(0, "end"); self.filas_lp[i]["ms"].insert(0, f"{ms:.2f}")
             self.filas_lp[i]["cap"].delete(0, "end"); self.filas_lp[i]["cap"].insert(0, f"{cap:.2f}")
@@ -2756,7 +2791,7 @@ class ResumenGeneralDialog(ctk.CTkToplevel):
         pro = st.get("proctor", {})
 
         filas = [
-            ("Contenido de humedad (w)", f"{hum['promedio']:.2f} %" if hum.get('promedio') else "Pendiente", "01. Humedad"),
+            ("Contenido de humedad (w)", f"{hum['promedio']:.1f} %" if hum.get('promedio') else "Pendiente", "01. Humedad"),
             ("Densidad natural húmeda (ρ)", f"{vol['rho_humeda']:.3f} g/cm³" if vol.get('rho_humeda') else "Pendiente", "02. Peso Volumétrico"),
             ("Peso volumétrico húmedo (γ)", f"{vol['gamma_kn_m3']:.2f} kN/m³" if vol.get('gamma_kn_m3') else "Pendiente", "02. Peso Volumétrico"),
             ("Densidad seca (ρd)", f"{vol['rho_seca']:.3f} g/cm³" if vol.get('rho_seca') else "---", "02. Peso Volumétrico"),
@@ -2911,7 +2946,7 @@ class SoftwareMecanicaSuelos(ctk.CTk):
 
             res_data = [
                 ["Parámetro Físico / Geotécnico", "Símbolo", "Valor Obtenido", "Unidad", "Estado"],
-                ["Contenido de humedad", "w", f"{hum['promedio']:.2f}" if hum.get('promedio') else "---", "%", "Calculado" if hum.get('promedio') else "Pendiente"],
+                ["Contenido de humedad", "w", f"{hum['promedio']:.1f}" if hum.get('promedio') else "---", "%", "Calculado" if hum.get('promedio') else "Pendiente"],
                 ["Densidad húmeda", "ρ", f"{vol['rho_humeda']:.4f}" if vol.get('rho_humeda') else "---", "g/cm³", "Calculado" if vol.get('rho_humeda') else "Pendiente"],
                 ["Peso volumétrico húmedo", "γ", f"{vol['gamma_kn_m3']:.3f}" if vol.get('gamma_kn_m3') else "---", "kN/m³", "Calculado" if vol.get('gamma_kn_m3') else "Pendiente"],
                 ["Densidad seca", "ρd", f"{vol['rho_seca']:.4f}" if vol.get('rho_seca') else "---", "g/cm³", "Calculado" if vol.get('rho_seca') else "---"],
