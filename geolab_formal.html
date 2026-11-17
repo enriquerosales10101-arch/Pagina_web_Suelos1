@@ -3430,11 +3430,9 @@ body { font-size: 15px; line-height: 1.5; }
               <label>Método de ensayo</label>
               <div style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.3rem; font-size:0.85rem;">
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="a-simple"> Método A — Tamizado Simple (T.M. &lt; 3/4")</label>
+                    name="granu-metodo" value="a-simple"> Tamizado Simple — 1 columna (T.M. &lt; 3/4")</label>
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="a-compuesto" checked> Método A — Tamizado Compuesto (T.M. &ge; 3/4")</label>
-                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="b-simple"> Método B — Tamizado Simple (T.M. &lt; N°4)</label>
+                    name="granu-metodo" value="a-compuesto" checked> Tamizado Compuesto — 2 columnas (T.M. &gt; 3/4")</label>
               </div>
             </div>
           </div>
@@ -7687,9 +7685,8 @@ function capturarEncabezadoGranu() {
   const metodoEl = document.querySelector('input[name="granu-metodo"]:checked');
   const metodoVal = metodoEl ? metodoEl.value : "";
   const metodoMap = {
-    "a-simple": 'Método A — Tamizado Simple (T.M. < 3/4")',
-    "a-compuesto": 'Método A — Tamizado Compuesto (T.M. ≥ 3/4")',
-    "b-simple": 'Método B — Tamizado Simple (T.M. < N°4)'
+    "a-simple": 'Tamizado Simple, 1 columna (T.M. < 3/4")',
+    "a-compuesto": 'Tamizado Compuesto, 2 columnas (T.M. > 3/4")'
   };
   const secado = {};
   ["g1", "g2", "g3", "f1", "f2", "f3"].forEach(k => {

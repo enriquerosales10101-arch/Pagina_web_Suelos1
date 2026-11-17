@@ -3352,10 +3352,8 @@ function capturarEncabezadoGranu() {
   const metodoEl = document.querySelector('input[name="granu-metodo"]:checked');
   const metodoVal = metodoEl ? metodoEl.value : "";
   const metodoMap = {
-    "a-simple": 'Método A — Tamizado Simple (T.M. < 3/4")',
-    "a-compuesto": (document.querySelector('input[name="granu-comp-cols"]:checked')?.value === "1")
-      ? 'Método A — Tamizado Compuesto, 1 columna (T.M. > 3/4")' : 'Método A — Tamizado Compuesto, 2 columnas (T.M. > 3/4")',
-    "b-simple": 'Método B — Tamizado Simple (T.M. < N°4)'
+    "a-simple": 'Tamizado Simple, 1 columna (T.M. < 3/4")',
+    "a-compuesto": 'Tamizado Compuesto, 2 columnas (T.M. > 3/4")'
   };
   const secado = {};
   ["g1", "g2", "g3", "f1", "f2", "f3"].forEach(k => {

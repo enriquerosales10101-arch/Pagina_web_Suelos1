@@ -1521,28 +1521,14 @@
               <label>Método de ensayo</label>
               <div style="display:flex; flex-direction:column; gap:0.4rem; margin-top:0.3rem; font-size:0.85rem;">
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="a-simple"> Método A — Tamizado Simple (T.M. &lt; 3/4")</label>
+                    name="granu-metodo" value="a-simple"> Tamizado Simple — 1 columna (T.M. &lt; 3/4")</label>
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="a-compuesto" checked> Método A — Tamizado Compuesto (T.M. &gt; 3/4")</label>
-                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="b-simple"> Método B — Tamizado Simple (T.M. &lt; N°4)</label>
+                    name="granu-metodo" value="a-compuesto" checked> Tamizado Compuesto — 2 columnas (T.M. &gt; 3/4")</label>
               </div>
             </div>
 
-            <!-- Modalidad cuando es Compuesto: 2 columnas o 1 columna -->
-            <div class="form-group" id="card-granu-comp-modo" style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border-color);">
-              <label style="font-size:0.82rem; font-weight:700; color:var(--primary);">Modalidad del Tamizado Compuesto:</label>
-              <div style="display:flex; gap:1.2rem; flex-wrap:wrap; margin-top:0.3rem; font-size:0.85rem;">
-                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
-                  <input type="radio" name="granu-comp-cols" value="2" checked>
-                  <span><strong>2 columnas</strong> (M-1 gruesa + M-2 fina, con factor K)</span>
-                </label>
-                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
-                  <input type="radio" name="granu-comp-cols" value="1">
-                  <span><strong>1 columna</strong> (masa retenida consolidada)</span>
-                </label>
-              </div>
-            </div>
+            <!-- Compuesto siempre usa 2 columnas (campo oculto fijo) -->
+            <input type="radio" name="granu-comp-cols" value="2" checked hidden>
           </div>
 
           <!-- CONTROL DE SECADO -->
