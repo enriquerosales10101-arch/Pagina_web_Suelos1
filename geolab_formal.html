@@ -1945,7 +1945,7 @@ body { font-size: 15px; line-height: 1.5; }
   <!-- Librería html2pdf para descarga directa de PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <!-- Librería Chart.js para gráficos -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -2756,6 +2756,22 @@ body { font-size: 15px; line-height: 1.5; }
             </div>
           </div>
 
+          <!-- LEER DATOS DESDE FOTO / PDF (HUMEDAD) -->
+          <div class="form-card" id="card-hum-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">📷 Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto o PDF de la libreta de pesadas de humedad. El sistema lee las masas de cápsulas y suelos, rellena la tabla y calcula automáticamente.</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="hum-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-hum-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="hum-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="hum-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
+
           <!-- Cantidad de muestras -->
           <div class="form-card">
             <div class="card-head">
@@ -3334,6 +3350,22 @@ body { font-size: 15px; line-height: 1.5; }
         <!-- COLUMNA IZQUIERDA: ENTRADAS -->
         <div class="col-inputs">
 
+          <!-- LEER DATOS DESDE FOTO / PDF -->
+          <div class="form-card" id="card-granu-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto (o PDF) de la hoja de datos del ensayo. El programa lee los números, rellena los campos y calcula. <strong>Revisa siempre lo leído</strong> antes de usar los resultados (la letra manuscrita puede confundirse).</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="granu-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-granu-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="granu-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="granu-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
+
           <!-- DATOS DEL ENSAYO (encabezado) -->
           <div class="form-card">
             <div class="card-head">
@@ -3432,7 +3464,22 @@ body { font-size: 15px; line-height: 1.5; }
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
                     name="granu-metodo" value="a-simple"> Tamizado Simple — 1 columna (T.M. &lt; 3/4")</label>
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="a-compuesto" checked> Tamizado Compuesto — 2 columnas (T.M. &gt; 3/4")</label>
+                    name="granu-metodo" value="a-compuesto" checked> Tamizado Compuesto (T.M. &gt; 3/4")</label>
+              </div>
+            </div>
+
+            <!-- Modalidad cuando es Compuesto: 2 columnas o 1 columna -->
+            <div class="form-group" id="card-granu-comp-modo" style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border-color);">
+              <label style="font-size:0.82rem; font-weight:700; color:var(--primary);">Modalidad del Tamizado Compuesto:</label>
+              <div style="display:flex; gap:1.2rem; flex-wrap:wrap; margin-top:0.3rem; font-size:0.85rem;">
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                  <input type="radio" name="granu-comp-cols" value="2" checked>
+                  <span><strong>2 columnas</strong> (M-1 gruesa + M-2 fina, con factor K)</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                  <input type="radio" name="granu-comp-cols" value="1">
+                  <span><strong>1 columna</strong> (masa retenida consolidada)</span>
+                </label>
               </div>
             </div>
           </div>
@@ -3583,8 +3630,8 @@ body { font-size: 15px; line-height: 1.5; }
                     <th style="width: 45px;">N.°</th>
                     <th>Tamiz (ASTM E11)</th>
                     <th>Abertura (mm)</th>
-                    <th>Masa 1 · Gruesa<br><span style="font-weight:400;font-size:0.72rem;">M-1 (g)</span></th>
-                    <th>Masa 2 · Fina<br><span style="font-weight:400;font-size:0.72rem;">M-2 (g)</span></th>
+                    <th id="th-granu-m1">Masa 1 · Gruesa<br><span style="font-weight:400;font-size:0.72rem;">M-1 (g)</span></th>
+                    <th id="th-granu-m2" class="col-granu-m2">Masa 2 · Fina<br><span style="font-weight:400;font-size:0.72rem;">M-2 (g)</span></th>
                   </tr>
                 </thead>
                 <tbody id="tbody-granu-inputs">
@@ -3768,12 +3815,45 @@ body { font-size: 15px; line-height: 1.5; }
       <div class="two-columns-layout">
         <div class="col-inputs" id="att-form-fields">
 
+          <!-- LEER DATOS DESDE FOTO / PDF (ATTERBERG) -->
+          <div class="form-card" id="card-att-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">📷 Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto o PDF del formato de Límites de Atterberg. La IA detecta golpes, recipientes y pesadas de Límite Líquido y Plástico.</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="att-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-att-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="att-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="att-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
+
           <div class="form-card">
             <label style="display:flex; align-items:center; gap:0.6rem; cursor:pointer; font-weight:600;">
               <input type="checkbox" id="att-np"> Suelo No Plástico (NP)
             </label>
             <p class="field-hint" style="margin-top:0.4rem;">Márcalo si el suelo no pudo rolarse a 3 mm o no cerró la
               ranura: LL, LP, IP y LC se reportan como NP.</p>
+          </div>
+
+          <!-- Condiciones y Tipo de Muestra -->
+          <div class="form-card" id="card-att-tipo-muestra">
+            <div class="card-head">
+              <h4 class="card-head-title">Condiciones y Tipo de Muestra</h4>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="att-tipo-muestra">Tipo de Muestra / Preparación</label>
+                <input type="text" id="att-tipo-muestra" class="input-control" value="Secado al aire, tamizado por malla N°40" placeholder="Ej. Secado al aire, tamizado por malla N°40">
+              </div>
+              <div class="form-group">
+                <label for="att-metodo-ensayo">Método de Ensayo (ASTM D4318)</label>
+                <input type="text" id="att-metodo-ensayo" class="input-control" value="Método A — Multipunto con Copa de Casagrande" readonly>
+              </div>
+            </div>
           </div>
 
           <div class="form-card">
@@ -3786,11 +3866,13 @@ body { font-size: 15px; line-height: 1.5; }
               <table class="data-table input-table">
                 <thead>
                   <tr>
-                    <th style="width:45px;">N.°</th>
-                    <th>N.° de golpes</th>
-                    <th>Recipiente + suelo húmedo (g)</th>
-                    <th>Recipiente + suelo seco (g)</th>
-                    <th>Recipiente (g)</th>
+                    <th style="width:38px;">N.°</th>
+                    <th style="width:85px;">Recipiente N.°</th>
+                    <th style="width:95px;">Intervalo</th>
+                    <th style="width:85px;">N.° de golpes</th>
+                    <th>Cápsula + suelo húmedo (g)</th>
+                    <th>Cápsula + suelo seco (g)</th>
+                    <th>Recipiente / Cápsula (g)</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-att-ll-inputs"></tbody>
@@ -3807,10 +3889,11 @@ body { font-size: 15px; line-height: 1.5; }
               <table class="data-table input-table">
                 <thead>
                   <tr>
-                    <th style="width:45px;">N.°</th>
-                    <th>Recipiente + suelo húmedo (g)</th>
-                    <th>Recipiente + suelo seco (g)</th>
-                    <th>Recipiente (g)</th>
+                    <th style="width:38px;">N.°</th>
+                    <th style="width:95px;">Recipiente N.°</th>
+                    <th>Cápsula + suelo húmedo (g)</th>
+                    <th>Cápsula + suelo seco (g)</th>
+                    <th>Recipiente / Cápsula (g)</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-att-lp-inputs"></tbody>
@@ -4145,6 +4228,22 @@ body { font-size: 15px; line-height: 1.5; }
 
       <div class="two-columns-layout">
         <div class="col-inputs">
+
+          <!-- LEER DATOS DESDE FOTO / PDF (PROCTOR) -->
+          <div class="form-card" id="card-pro-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">📷 Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto o PDF de la hoja de ensayo Proctor. La IA extrae volumen del molde, masa húmeda y pesadas de humedad de cada punto.</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="pro-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-pro-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="pro-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="pro-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
 
           <div class="form-card">
             <div class="card-head">
@@ -6008,6 +6107,16 @@ function granuEsCompuesto() {
   return !el || el.value === "a-compuesto";
 }
 
+// Compuesto: "2" = dos columnas (gruesa + fina con factor K) · "1" = una columna consolidada
+function granuCompModo() {
+  const el = document.querySelector('input[name="granu-comp-cols"]:checked');
+  return el ? el.value : "2";
+}
+// ¿Se usan las dos columnas de masas (Compuesto de 2 columnas)?
+function granuEs2Cols() {
+  return granuEsCompuesto() && granuCompModo() === "2";
+}
+
 // Lee un campo numérico (null si está vacío / inválido)
 function granuNum(id) {
   const el = document.getElementById(id);
@@ -6035,7 +6144,7 @@ function initGranulometriaEvents() {
   if (w0Input) w0Input.addEventListener("input", updatePerdidaLive);
 
   // Método: en Compuesto los pesos salen del Control de Secado y K es automático
-  document.querySelectorAll('input[name="granu-metodo"]').forEach(r =>
+  document.querySelectorAll('input[name="granu-metodo"], input[name="granu-comp-cols"]').forEach(r =>
     r.addEventListener("change", aplicarMetodoGranu));
   aplicarMetodoGranu();
 
@@ -6055,10 +6164,19 @@ function initGranulometriaEvents() {
 
 function aplicarMetodoGranu() {
   const comp = granuEsCompuesto();
+  const es2 = granuEs2Cols();
   const cardSimple = document.getElementById("card-granu-simple-masas");
   const cardComp = document.getElementById("card-granu-compuesto-info");
-  if (cardSimple) cardSimple.classList.toggle("hidden", comp);
-  if (cardComp) cardComp.classList.toggle("hidden", !comp);
+  const cardModo = document.getElementById("card-granu-comp-modo");
+  if (cardModo) cardModo.classList.toggle("hidden", !comp);
+  if (cardSimple) cardSimple.classList.toggle("hidden", es2);
+  if (cardComp) cardComp.classList.toggle("hidden", !es2);
+  // Columna 2 (fina) solo en Compuesto de 2 columnas
+  const th1 = document.getElementById("th-granu-m1");
+  if (th1) th1.innerHTML = es2
+    ? 'Masa 1 · Gruesa<br><span style="font-weight:400;font-size:0.72rem;">M-1 (g)</span>'
+    : 'Masa Retenida<br><span style="font-weight:400;font-size:0.72rem;">(g)</span>';
+  document.querySelectorAll(".col-granu-m2").forEach(el => { el.style.display = es2 ? "" : "none"; });
 }
 
 function renderGranulometriaTable() {
@@ -6083,7 +6201,7 @@ function renderGranulometriaTable() {
         <td>
           <input type="number" step="0.01" class="input-control font-mono" id="granu-ret-${s.id}" placeholder="0.00" ${auto ? 'readonly tabindex="-1"' : ''}>
         </td>
-        <td>
+        <td class="col-granu-m2">
           <input type="number" step="0.01" class="input-control font-mono" id="granu-ret2-${s.id}" placeholder="0.00" ${auto ? 'readonly tabindex="-1"' : ''}>
         </td>
       </tr>
@@ -6151,7 +6269,7 @@ function clasificarAASHTO(p10, p40, p200, ll, ip) {
 // -------------------------------------------------------------------
 function calcularGranulometria() {
   try {
-    const compuesto = granuEsCompuesto();
+    const compuesto = granuEs2Cols();
     const obs = document.getElementById("granu-obs").value.trim();
 
     let m_total_sec = 0;       // masa seca total de la muestra
@@ -6165,7 +6283,7 @@ function calcularGranulometria() {
 
     // ¿Hay masas retenidas? Si no, se trabaja con los porcentajes escritos a mano
     const hayMasas = ASTM_SIEVES.some(s => s.id !== 'mmo' &&
-      ((granuNum(`granu-ret-${s.id}`) || 0) > 0 || (granuNum(`granu-ret2-${s.id}`) || 0) > 0));
+      ((granuNum(`granu-ret-${s.id}`) || 0) > 0 || (compuesto && (granuNum(`granu-ret2-${s.id}`) || 0) > 0)));
     let modoPct = false;
 
     if (!hayMasas) {
@@ -6279,8 +6397,8 @@ function calcularGranulometria() {
       let suma = 0, acum = 0;
       ASTM_SIEVES.forEach(s => {
         const m1 = s.id === 'mmo' ? 0 : Math.max(0, granuNum(`granu-ret-${s.id}`) || 0);
-        const m2 = s.id === 'mmo' ? 0 : Math.max(0, granuNum(`granu-ret2-${s.id}`) || 0);
-        const ret = m1 + m2;
+        const m2 = 0; // una sola columna: la masa 2 no se usa
+        const ret = m1;
         suma += ret;
         const parcial = (ret / masaSeca) * 100.0;
         acum += parcial;
@@ -6606,6 +6724,8 @@ function limpiarGranulometria() {
   });
   const metDefault = document.querySelector('input[name="granu-metodo"][value="a-compuesto"]');
   if (metDefault) metDefault.checked = true;
+  const colsDefault = document.querySelector('input[name="granu-comp-cols"][value="2"]');
+  if (colsDefault) colsDefault.checked = true;
   aplicarMetodoGranu();
 
   ASTM_SIEVES.forEach(s => {
@@ -6681,6 +6801,8 @@ function cargarDemoGranuSimple() {
 
 // Datos EXACTOS del formato UNI FIC AT-PR.4-F1 (Calicata C-1, Muestra M-1)
 function cargarDemoGranuCompuesto() {
+  const col2 = document.querySelector('input[name="granu-comp-cols"][value="2"]');
+  if (col2) col2.checked = true;
   const radio = document.querySelector('input[name="granu-metodo"][value="a-compuesto"]');
   if (radio) radio.checked = true;
   aplicarMetodoGranu();
@@ -7088,12 +7210,15 @@ const numById = id => {
 };
 
 function initAtterbergEvents() {
+  const intervalosDefault = ["25-35", "20-30", "15-25", "10-20"];
   let llHtml = "";
   for (let i = 1; i <= ATT_LL_ROWS; i++) {
     llHtml += `
       <tr>
         <td class="text-center font-bold text-accent">${i}</td>
-        <td><input type="number" step="1" min="1" class="input-control font-mono" id="att-ll-${i}-golpes" placeholder="${[32, 26, 21, 16][i - 1]}"></td>
+        <td><input type="text" class="input-control font-mono" id="att-ll-${i}-id" placeholder="R-0${i}"></td>
+        <td><input type="text" class="input-control font-mono" id="att-ll-${i}-intervalo" placeholder="${intervalosDefault[i - 1]}"></td>
+        <td><input type="number" step="1" min="1" class="input-control font-mono" id="att-ll-${i}-golpes" placeholder="${[33, 27, 21, 15][i - 1]}"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-ll-${i}-mh" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-ll-${i}-ms" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-ll-${i}-cap" placeholder="0.00"></td>
@@ -7106,6 +7231,7 @@ function initAtterbergEvents() {
     lpHtml += `
       <tr>
         <td class="text-center font-bold text-accent">${i}</td>
+        <td><input type="text" class="input-control font-mono" id="att-lp-${i}-id" placeholder="P-0${i}"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-lp-${i}-mh" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-lp-${i}-ms" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-lp-${i}-cap" placeholder="0.00"></td>
@@ -7180,28 +7306,32 @@ function calcularAtterberg() {
     }
 
     // --- Límite Líquido ---
+    const tipoMuestra = (document.getElementById("att-tipo-muestra")?.value || "").trim();
     const llPts = [];
     for (let i = 1; i <= ATT_LL_ROWS; i++) {
       const g = numById(`att-ll-${i}-golpes`), mh = numById(`att-ll-${i}-mh`), ms = numById(`att-ll-${i}-ms`), cap = numById(`att-ll-${i}-cap`);
+      const idRec = (document.getElementById(`att-ll-${i}-id`)?.value || "").trim() || `R-0${i}`;
+      const inter = (document.getElementById(`att-ll-${i}-intervalo`)?.value || "").trim() || ["25-35", "20-30", "15-25", "10-20"][i - 1];
       if (g === null && mh === null && ms === null && cap === null) continue;
       if (g === null || mh === null || ms === null || cap === null) throw new Error(`Complete todos los datos de la prueba ${i} del Límite Líquido.`);
       if (g <= 0) throw new Error(`El N° de golpes de la prueba ${i} debe ser mayor a 0.`);
       const mSeco = ms - cap;
       if (mSeco <= 0) throw new Error(`En la prueba ${i} del LL, la masa seca + recipiente debe ser mayor que el recipiente.`);
       if (mh < ms) throw new Error(`En la prueba ${i} del LL, la masa húmeda + recipiente no puede ser menor que la seca.`);
-      llPts.push({ n: i, golpes: g, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
+      llPts.push({ n: i, id: idRec, intervalo: inter, golpes: g, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
     }
 
     // --- Límite Plástico ---
     const lpPts = [];
     for (let i = 1; i <= ATT_LP_ROWS; i++) {
       const mh = numById(`att-lp-${i}-mh`), ms = numById(`att-lp-${i}-ms`), cap = numById(`att-lp-${i}-cap`);
+      const idRec = (document.getElementById(`att-lp-${i}-id`)?.value || "").trim() || `P-0${i}`;
       if (mh === null && ms === null && cap === null) continue;
       if (mh === null || ms === null || cap === null) throw new Error(`Complete todos los datos de la prueba ${i} del Límite Plástico.`);
       const mSeco = ms - cap;
       if (mSeco <= 0) throw new Error(`En la prueba ${i} del LP, la masa seca + recipiente debe ser mayor que el recipiente.`);
       if (mh < ms) throw new Error(`En la prueba ${i} del LP, la masa húmeda + recipiente no puede ser menor que la seca.`);
-      lpPts.push({ n: i, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
+      lpPts.push({ n: i, id: idRec, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
     }
 
     // --- Límite de Contracción (opcional) ---
@@ -7230,7 +7360,8 @@ function calcularAtterberg() {
 
     GeoState.ensayos.atterberg = {
       calculado: true, np: false, ll, lp, ip, lc,
-      ll_pts: llPts, lp_pts: lpPts, m, b, r2, clase, observaciones: obs
+      ll_pts: llPts, lp_pts: lpPts, m, b, r2, clase, observaciones: obs,
+      tipo_muestra: tipoMuestra
     };
 
     renderResultadosAtterberg();
@@ -7359,15 +7490,26 @@ function limpiarAtterberg() {
 function cargarDemoAtterberg() {
   document.getElementById("att-np").checked = false;
   toggleAtterbergNP();
-  const setV = (id, v) => { document.getElementById(id).value = v; };
+  const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setV("att-tipo-muestra", "Secado al aire, tamizado por malla N°40");
+  const llIds = ["R-01", "R-02", "R-03", "R-04"];
+  const llInter = ["25-35", "20-30", "15-25", "10-20"];
   // Límite líquido (recipiente 14.00 g)
   [[33, 38.95, 32.10], [27, 40.55, 33.05], [21, 37.60, 30.75], [15, 39.10, 31.60]].forEach(([g, mh, ms], i) => {
-    setV(`att-ll-${i + 1}-golpes`, g); setV(`att-ll-${i + 1}-mh`, mh.toFixed(2));
-    setV(`att-ll-${i + 1}-ms`, ms.toFixed(2)); setV(`att-ll-${i + 1}-cap`, "14.00");
+    setV(`att-ll-${i + 1}-id`, llIds[i]);
+    setV(`att-ll-${i + 1}-intervalo`, llInter[i]);
+    setV(`att-ll-${i + 1}-golpes`, g);
+    setV(`att-ll-${i + 1}-mh`, mh.toFixed(2));
+    setV(`att-ll-${i + 1}-ms`, ms.toFixed(2));
+    setV(`att-ll-${i + 1}-cap`, "14.00");
   });
   // Límite plástico
+  const lpIds = ["P-01", "P-02"];
   [[24.30, 22.35, 14.10], [25.15, 23.05, 14.00]].forEach(([mh, ms, cap], i) => {
-    setV(`att-lp-${i + 1}-mh`, mh.toFixed(2)); setV(`att-lp-${i + 1}-ms`, ms.toFixed(2)); setV(`att-lp-${i + 1}-cap`, cap.toFixed(2));
+    setV(`att-lp-${i + 1}-id`, lpIds[i]);
+    setV(`att-lp-${i + 1}-mh`, mh.toFixed(2));
+    setV(`att-lp-${i + 1}-ms`, ms.toFixed(2));
+    setV(`att-lp-${i + 1}-cap`, cap.toFixed(2));
   });
   // Límite de contracción
   setV("att-lc-vh", "14.50"); setV("att-lc-mhc", "51.70"); setV("att-lc-msc", "41.50"); setV("att-lc-mc", "20.00"); setV("att-lc-vs", "9.00");
@@ -8782,8 +8924,227 @@ function showToast(mensaje) {
 }
 
 </script>
-  <!-- Informes PDF con formato de laboratorio (UNI): solo cambia la exportación -->
-  <script>
+<script>
+// Lector inteligente de fotos y PDFs para Mecánica de Suelos (IA OCR)
+// Compatible con Granulometría, Contenido de Humedad, Límites de Atterberg y Compactación Proctor.
+(function () {
+  const $ = id => document.getElementById(id);
+
+  function setVal(id, v) {
+    const el = $(id);
+    if (!el || v === null || v === undefined || v === "") return false;
+    el.value = v;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.style.outline = "2px solid #f0a500"; // marca lo leído automáticamente en naranja
+    return true;
+  }
+
+  function setRadio(name, value) {
+    const r = document.querySelector(`input[name="${name}"][value="${value}"]`);
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function aBase64(blob) {
+    return new Promise((ok, fail) => {
+      const fr = new FileReader();
+      fr.onload = () => ok(String(fr.result).split(",")[1]);
+      fr.onerror = fail;
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  // Comprime y reduce la foto (máx. 2000 px) para que viaje rápido y no supere límites de Vercel
+  async function prepararImagen(file) {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = fail;
+      i.src = url;
+    });
+    const esc = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * esc);
+    c.height = Math.round(img.height * esc);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    return { data: await aBase64(blob), mediaType: "image/jpeg" };
+  }
+
+  // --- APLICADORES POR ENSAYO ---
+
+  function aplicarGranu(d) {
+    let n = 0;
+    const cuenta = ok => { if (ok) n++; };
+    if (d.metodo) setRadio("granu-metodo", d.metodo);
+    if (d.metodo === "a-compuesto" && d.columnas) setRadio("granu-comp-cols", d.columnas);
+    const e = d.encabezado || {};
+    ["informe", "calicata", "muestra", "profundidad", "fecha", "tecnico", "horno", "balanza", "masa-total", "masa-gruesa", "masa-fina"]
+      .forEach(k => cuenta(setVal("granu-hdr-" + k, e[k])));
+    const s = d.secado || {};
+    ["g1", "g2", "g3", "f1", "f2", "f3"].forEach(k => cuenta(setVal(`sec-${k}-masa`, s[k])));
+    cuenta(setVal("granu-masa-total", d.masa_total));
+    cuenta(setVal("granu-masa-lavada", d.masa_lavada));
+    const t = d.tamices || {};
+    Object.keys(t).forEach(id => {
+      cuenta(setVal("granu-ret-" + id, t[id] && t[id].m1));
+      cuenta(setVal("granu-ret2-" + id, t[id] && t[id].m2));
+    });
+    return n;
+  }
+
+  function aplicarHumedad(d) {
+    let n = 0;
+    const cuenta = ok => { if (ok) n++; };
+    const filas = d.filas || [];
+    if (!filas.length) return 0;
+    const cantEl = $("hum-cant");
+    if (cantEl && filas.length !== parseInt(cantEl.value)) {
+      cantEl.value = String(Math.min(10, Math.max(1, filas.length)));
+      if (typeof renderHumedadInputs === "function") renderHumedadInputs();
+    }
+    filas.forEach((f, idx) => {
+      const i = f.num || (idx + 1);
+      cuenta(setVal(`hum-id-${i}`, f.id));
+      cuenta(setVal(`hum-mr-${i}`, f.mr));
+      cuenta(setVal(`hum-mh-${i}`, f.mh));
+      cuenta(setVal(`hum-ms-${i}`, f.ms));
+    });
+    return n;
+  }
+
+  function aplicarAtterberg(d) {
+    let n = 0;
+    const cuenta = ok => { if (ok) n++; };
+    if (d.np === true) {
+      const npEl = $("att-np");
+      if (npEl) {
+        npEl.checked = true;
+        npEl.dispatchEvent(new Event("change"));
+        return 1;
+      }
+    }
+    cuenta(setVal("att-tipo-muestra", d.tipo_muestra));
+    (d.ll || []).forEach((p, idx) => {
+      const i = p.num || (idx + 1);
+      cuenta(setVal(`att-ll-${i}-id`, p.id));
+      cuenta(setVal(`att-ll-${i}-intervalo`, p.intervalo));
+      cuenta(setVal(`att-ll-${i}-golpes`, p.golpes));
+      cuenta(setVal(`att-ll-${i}-mh`, p.mh));
+      cuenta(setVal(`att-ll-${i}-ms`, p.ms));
+      cuenta(setVal(`att-ll-${i}-cap`, p.cap));
+    });
+    (d.lp || []).forEach((p, idx) => {
+      const i = p.num || (idx + 1);
+      cuenta(setVal(`att-lp-${i}-id`, p.id));
+      cuenta(setVal(`att-lp-${i}-mh`, p.mh));
+      cuenta(setVal(`att-lp-${i}-ms`, p.ms));
+      cuenta(setVal(`att-lp-${i}-cap`, p.cap));
+    });
+    return n;
+  }
+
+  function aplicarProctor(d) {
+    let n = 0;
+    const cuenta = ok => { if (ok) n++; };
+    cuenta(setVal("pro-vol", d.volumen_molde));
+    (d.puntos || []).forEach((p, idx) => {
+      const i = p.num || (idx + 1);
+      cuenta(setVal(`pro-${i}-msh`, p.msh));
+      cuenta(setVal(`pro-${i}-tarro`, p.tarro));
+      cuenta(setVal(`pro-${i}-tsh`, p.tsh));
+      cuenta(setVal(`pro-${i}-tss`, p.tss));
+    });
+    return n;
+  }
+
+  // --- MOTOR COMÚN DE PROCESAMIENTO ---
+
+  async function procesarArchivo(file, tipoEnsayo, config) {
+    const estado = (msg, error) => {
+      const el = $(config.estadoId);
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = error ? "#c0392b" : "var(--primary)";
+    };
+
+    try {
+      estado("Procesando imagen con IA… (esto puede tardar unos segundos)");
+      let payload;
+      if (file.type === "application/pdf") {
+        if (file.size > 4 * 1024 * 1024) throw new Error("El PDF supera 4 MB. Sube una foto o comprime el documento.");
+        payload = { data: await aBase64(file), mediaType: "application/pdf", tipoEnsayo };
+      } else {
+        const prep = await prepararImagen(file);
+        payload = { data: prep.data, mediaType: prep.mediaType, tipoEnsayo };
+      }
+
+      const r = await fetch("/api/leer-datos", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "No se pudo interpretar la hoja de laboratorio.");
+
+      let n = 0;
+      const t = d.tipo || tipoEnsayo;
+      if (t === "granu") n = aplicarGranu(d);
+      else if (t === "humedad") n = aplicarHumedad(d);
+      else if (t === "atterberg") n = aplicarAtterberg(d);
+      else if (t === "proctor") n = aplicarProctor(d);
+      else {
+        // intento genérico
+        n = aplicarGranu(d) || aplicarHumedad(d) || aplicarAtterberg(d) || aplicarProctor(d);
+      }
+
+      if (!n) throw new Error("No se detectaron datos válidos del ensayo en la imagen.");
+      estado(`✓ ¡Listo! Se rellenaron ${n} campos (resaltados en naranja). Verifica antes de continuar.`);
+
+      const autocalc = $(config.autocalcId);
+      if (autocalc && autocalc.checked && typeof config.calcFn === "function") {
+        setTimeout(config.calcFn, 100);
+      }
+    } catch (err) {
+      estado("Error: " + (err.message || String(err)), true);
+    }
+  }
+
+  function setupLector(btnId, fileId, estadoId, autocalcId, tipoEnsayo, calcFnName) {
+    const btn = $(btnId), inp = $(fileId);
+    if (!btn || !inp) return;
+    btn.addEventListener("click", () => inp.click());
+    inp.addEventListener("change", () => {
+      if (inp.files[0]) {
+        procesarArchivo(inp.files[0], tipoEnsayo, {
+          estadoId,
+          autocalcId,
+          calcFn: () => {
+            if (typeof window[calcFnName] === "function") window[calcFnName]();
+          }
+        });
+      }
+      inp.value = "";
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // 1. Granulometría
+    setupLector("btn-granu-lector", "granu-lector-file", "granu-lector-estado", "granu-lector-autocalc", "granu", "calcularGranulometria");
+    // 2. Humedad
+    setupLector("btn-hum-lector", "hum-lector-file", "hum-lector-estado", "hum-lector-autocalc", "humedad", "calcularHumedad");
+    // 3. Atterberg
+    setupLector("btn-att-lector", "att-lector-file", "att-lector-estado", "att-lector-autocalc", "atterberg", "calcularAtterberg");
+    // 4. Proctor
+    setupLector("btn-pro-lector", "pro-lector-file", "pro-lector-estado", "pro-lector-autocalc", "proctor", "calcularProctor");
+  });
+})();
+
+</script>
+<script>
 /* =====================================================================
    INFORMES DE ENSAYO (PDF) — FORMATO LABORATORIO / UNI
    ---------------------------------------------------------------------
@@ -8848,7 +9209,9 @@ function showToast(mensaje) {
       fEjecucion: x.fEjecucion || fechaDMY(enc.fecha),
       fEmision: p.fecha,
       ensayado: enc.tecnico || p.ensayado,
-      firmante: x.firmante || p.ensayado, cargo: x.cargo, cip: x.cip
+      firmante: x.firmante || (p.ensayado && p.ensayado !== "Ing. Laboratorista" ? p.ensayado : "Dr. Ing. Zenón Aguilar B."),
+      cargo: x.cargo || "Gerente Técnico",
+      cip: x.cip || "040684"
     };
   }
 
@@ -9133,7 +9496,11 @@ function showToast(mensaje) {
     const imgGranu = graficoGranulometria(puntos, leyenda);
     const imgFluidez = graficoFluidez(a);
 
-    const obs = [g.observaciones, a && a.observaciones].filter(Boolean).join("\n").split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const obs = [
+      a && a.tipo_muestra ? `Tipo de muestra y preparación: ${a.tipo_muestra}` : "",
+      g.observaciones,
+      a && a.observaciones
+    ].filter(Boolean).join("\n").split(/\n+/).map(s => s.trim()).filter(Boolean);
     const obsHTML = obs.length ? obs.map(o => `<div>- ${esc(o)}</div>`).join("") : `<div>-</div>`;
 
     const ptsLL = (a && a.ll_pts && a.ll_pts.length) ? `
@@ -9350,7 +9717,7 @@ function showToast(mensaje) {
     const filas = dets.map(x => `<tr>
       <td class="c">${x.num}</td><td class="c b">${esc(x.id)}</td>
       <td class="c">${num(x.mr, 2)}</td><td class="c">${num(x.mh, 2)}</td><td class="c">${num(x.ms, 2)}</td>
-      <td class="c">${num(x.mw, 2)}</td><td class="c">${num(x.mss, 2)}</td><td class="c b">${num(x.w, 2)}</td></tr>`).join("");
+      <td class="c">${num(x.mw, 1)}</td><td class="c">${num(x.mss, 1)}</td><td class="c b">${num(x.w, 1)}</td></tr>`).join("");
 
     const cuerpo = `
       <table style="width:100%;margin-top:3mm;"><tr>
@@ -9366,23 +9733,23 @@ function showToast(mensaje) {
         <td style="width:42%;vertical-align:top;padding:0;">
           <table class="bx">
             <tr><th class="hd">Contenido de humedad promedio (w)</th></tr>
-            <tr><td class="c b" style="font-size:16pt;padding:4mm 0;">${num(h.promedio, 2)} %</td></tr>
+            <tr><td class="c b" style="font-size:16pt;padding:4mm 0;">${num(h.promedio, 1)} %</td></tr>
           </table>
         </td></tr></table>
 
       <div class="sec">REGISTRO DE PESADAS Y RESULTADOS</div>
       <table class="bx">
-        <tr><th class="hd">Det.</th><th class="hd">Recipiente N°</th>
-          <th class="hd">Masa del recipiente M<sub>c</sub> (g)</th>
-          <th class="hd">Recipiente + suelo húmedo M<sub>1</sub> (g)</th>
-          <th class="hd">Recipiente + suelo seco M<sub>2</sub> (g)</th>
+        <tr><th class="hd">Det.</th><th class="hd">N° de recipiente</th>
+          <th class="hd">Masa del recipiente M<sub>1</sub> (g)</th>
+          <th class="hd">Masa del recipiente + masa del suelo húmedo M<sub>2</sub> (g)</th>
+          <th class="hd">Masa del recipiente + masa del suelo seco M<sub>3</sub> (g)</th>
           <th class="hd">Masa de agua M<sub>w</sub> (g)</th>
           <th class="hd">Masa de suelo seco M<sub>s</sub> (g)</th>
           <th class="hd">Humedad w (%)</th></tr>
         ${filas}
-        <tr><td class="b r" colspan="7">Promedio del contenido de humedad (w)</td><td class="c b">${num(h.promedio, 2)}</td></tr>
+        <tr><td class="b r" colspan="7">Promedio del contenido de humedad (w)</td><td class="c b">${num(h.promedio, 1)}</td></tr>
       </table>
-      <div style="font-size:7pt;margin-top:1.5mm;">M<sub>w</sub> = M<sub>1</sub> − M<sub>2</sub> &nbsp;•&nbsp; M<sub>s</sub> = M<sub>2</sub> − M<sub>c</sub> &nbsp;•&nbsp; w = (M<sub>w</sub> / M<sub>s</sub>) × 100</div>`;
+      <div style="font-size:7pt;margin-top:1.5mm;">M<sub>w</sub> = M<sub>2</sub> − M<sub>3</sub> &nbsp;•&nbsp; M<sub>s</sub> = M<sub>3</sub> − M<sub>1</sub> &nbsp;•&nbsp; w = (M<sub>w</sub> / M<sub>s</sub>) × 100</div>`;
 
     emitirInforme("DETERMINACIÓN DEL CONTENIDO DE HUMEDAD", "ASTM D2216 • NTP 339.127 • MTC E108",
       cuerpo, d, obsLista(h.observaciones), nombreArchivo("Humedad"));
@@ -9701,8 +10068,7 @@ function showToast(mensaje) {
 })();
 
 </script>
-  <!-- Portada simple + asistente de Clasificación -->
-  <script>
+<script>
 /* =====================================================================
    PORTADA + ASISTENTE DE CLASIFICACIÓN
    ---------------------------------------------------------------------
@@ -9820,7 +10186,7 @@ function showToast(mensaje) {
   main.insertBefore(guia, dashboard);
   dashboard.classList.remove("active");
 
-  // botón "‹ Inicio" dentro del resumen general
+  //"Inicio" resumen general
   const dashHeader = dashboard.querySelector(".view-header");
   if (dashHeader) {
     const b = document.createElement("button");

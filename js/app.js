@@ -2755,12 +2755,15 @@ const numById = id => {
 };
 
 function initAtterbergEvents() {
+  const intervalosDefault = ["25-35", "20-30", "15-25", "10-20"];
   let llHtml = "";
   for (let i = 1; i <= ATT_LL_ROWS; i++) {
     llHtml += `
       <tr>
         <td class="text-center font-bold text-accent">${i}</td>
-        <td><input type="number" step="1" min="1" class="input-control font-mono" id="att-ll-${i}-golpes" placeholder="${[32, 26, 21, 16][i - 1]}"></td>
+        <td><input type="text" class="input-control font-mono" id="att-ll-${i}-id" placeholder="R-0${i}"></td>
+        <td><input type="text" class="input-control font-mono" id="att-ll-${i}-intervalo" placeholder="${intervalosDefault[i - 1]}"></td>
+        <td><input type="number" step="1" min="1" class="input-control font-mono" id="att-ll-${i}-golpes" placeholder="${[33, 27, 21, 15][i - 1]}"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-ll-${i}-mh" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-ll-${i}-ms" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-ll-${i}-cap" placeholder="0.00"></td>
@@ -2773,6 +2776,7 @@ function initAtterbergEvents() {
     lpHtml += `
       <tr>
         <td class="text-center font-bold text-accent">${i}</td>
+        <td><input type="text" class="input-control font-mono" id="att-lp-${i}-id" placeholder="P-0${i}"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-lp-${i}-mh" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-lp-${i}-ms" placeholder="0.00"></td>
         <td><input type="number" step="0.01" class="input-control font-mono" id="att-lp-${i}-cap" placeholder="0.00"></td>
@@ -2847,28 +2851,32 @@ function calcularAtterberg() {
     }
 
     // --- Límite Líquido ---
+    const tipoMuestra = (document.getElementById("att-tipo-muestra")?.value || "").trim();
     const llPts = [];
     for (let i = 1; i <= ATT_LL_ROWS; i++) {
       const g = numById(`att-ll-${i}-golpes`), mh = numById(`att-ll-${i}-mh`), ms = numById(`att-ll-${i}-ms`), cap = numById(`att-ll-${i}-cap`);
+      const idRec = (document.getElementById(`att-ll-${i}-id`)?.value || "").trim() || `R-0${i}`;
+      const inter = (document.getElementById(`att-ll-${i}-intervalo`)?.value || "").trim() || ["25-35", "20-30", "15-25", "10-20"][i - 1];
       if (g === null && mh === null && ms === null && cap === null) continue;
       if (g === null || mh === null || ms === null || cap === null) throw new Error(`Complete todos los datos de la prueba ${i} del Límite Líquido.`);
       if (g <= 0) throw new Error(`El N° de golpes de la prueba ${i} debe ser mayor a 0.`);
       const mSeco = ms - cap;
       if (mSeco <= 0) throw new Error(`En la prueba ${i} del LL, la masa seca + recipiente debe ser mayor que el recipiente.`);
       if (mh < ms) throw new Error(`En la prueba ${i} del LL, la masa húmeda + recipiente no puede ser menor que la seca.`);
-      llPts.push({ n: i, golpes: g, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
+      llPts.push({ n: i, id: idRec, intervalo: inter, golpes: g, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
     }
 
     // --- Límite Plástico ---
     const lpPts = [];
     for (let i = 1; i <= ATT_LP_ROWS; i++) {
       const mh = numById(`att-lp-${i}-mh`), ms = numById(`att-lp-${i}-ms`), cap = numById(`att-lp-${i}-cap`);
+      const idRec = (document.getElementById(`att-lp-${i}-id`)?.value || "").trim() || `P-0${i}`;
       if (mh === null && ms === null && cap === null) continue;
       if (mh === null || ms === null || cap === null) throw new Error(`Complete todos los datos de la prueba ${i} del Límite Plástico.`);
       const mSeco = ms - cap;
       if (mSeco <= 0) throw new Error(`En la prueba ${i} del LP, la masa seca + recipiente debe ser mayor que el recipiente.`);
       if (mh < ms) throw new Error(`En la prueba ${i} del LP, la masa húmeda + recipiente no puede ser menor que la seca.`);
-      lpPts.push({ n: i, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
+      lpPts.push({ n: i, id: idRec, mw: mh - ms, msuelo: mSeco, w: ((mh - ms) / mSeco) * 100 });
     }
 
     // --- Límite de Contracción (opcional) ---
@@ -2897,7 +2905,8 @@ function calcularAtterberg() {
 
     GeoState.ensayos.atterberg = {
       calculado: true, np: false, ll, lp, ip, lc,
-      ll_pts: llPts, lp_pts: lpPts, m, b, r2, clase, observaciones: obs
+      ll_pts: llPts, lp_pts: lpPts, m, b, r2, clase, observaciones: obs,
+      tipo_muestra: tipoMuestra
     };
 
     renderResultadosAtterberg();
@@ -3026,15 +3035,26 @@ function limpiarAtterberg() {
 function cargarDemoAtterberg() {
   document.getElementById("att-np").checked = false;
   toggleAtterbergNP();
-  const setV = (id, v) => { document.getElementById(id).value = v; };
+  const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setV("att-tipo-muestra", "Secado al aire, tamizado por malla N°40");
+  const llIds = ["R-01", "R-02", "R-03", "R-04"];
+  const llInter = ["25-35", "20-30", "15-25", "10-20"];
   // Límite líquido (recipiente 14.00 g)
   [[33, 38.95, 32.10], [27, 40.55, 33.05], [21, 37.60, 30.75], [15, 39.10, 31.60]].forEach(([g, mh, ms], i) => {
-    setV(`att-ll-${i + 1}-golpes`, g); setV(`att-ll-${i + 1}-mh`, mh.toFixed(2));
-    setV(`att-ll-${i + 1}-ms`, ms.toFixed(2)); setV(`att-ll-${i + 1}-cap`, "14.00");
+    setV(`att-ll-${i + 1}-id`, llIds[i]);
+    setV(`att-ll-${i + 1}-intervalo`, llInter[i]);
+    setV(`att-ll-${i + 1}-golpes`, g);
+    setV(`att-ll-${i + 1}-mh`, mh.toFixed(2));
+    setV(`att-ll-${i + 1}-ms`, ms.toFixed(2));
+    setV(`att-ll-${i + 1}-cap`, "14.00");
   });
   // Límite plástico
+  const lpIds = ["P-01", "P-02"];
   [[24.30, 22.35, 14.10], [25.15, 23.05, 14.00]].forEach(([mh, ms, cap], i) => {
-    setV(`att-lp-${i + 1}-mh`, mh.toFixed(2)); setV(`att-lp-${i + 1}-ms`, ms.toFixed(2)); setV(`att-lp-${i + 1}-cap`, cap.toFixed(2));
+    setV(`att-lp-${i + 1}-id`, lpIds[i]);
+    setV(`att-lp-${i + 1}-mh`, mh.toFixed(2));
+    setV(`att-lp-${i + 1}-ms`, ms.toFixed(2));
+    setV(`att-lp-${i + 1}-cap`, cap.toFixed(2));
   });
   // Límite de contracción
   setV("att-lc-vh", "14.50"); setV("att-lc-mhc", "51.70"); setV("att-lc-msc", "41.50"); setV("att-lc-mc", "20.00"); setV("att-lc-vs", "9.00");

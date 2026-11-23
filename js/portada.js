@@ -115,7 +115,7 @@
   main.insertBefore(guia, dashboard);
   dashboard.classList.remove("active");
 
-  // botón "‹ Inicio" dentro del resumen general
+  //"Inicio" resumen general
   const dashHeader = dashboard.querySelector(".view-header");
   if (dashHeader) {
     const b = document.createElement("button");

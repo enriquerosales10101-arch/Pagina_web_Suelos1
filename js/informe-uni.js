@@ -62,7 +62,9 @@
       fEjecucion: x.fEjecucion || fechaDMY(enc.fecha),
       fEmision: p.fecha,
       ensayado: enc.tecnico || p.ensayado,
-      firmante: x.firmante || p.ensayado, cargo: x.cargo, cip: x.cip
+      firmante: x.firmante || (p.ensayado && p.ensayado !== "Ing. Laboratorista" ? p.ensayado : "Dr. Ing. Zenón Aguilar B."),
+      cargo: x.cargo || "Gerente Técnico",
+      cip: x.cip || "040684"
     };
   }
 
@@ -347,7 +349,11 @@
     const imgGranu = graficoGranulometria(puntos, leyenda);
     const imgFluidez = graficoFluidez(a);
 
-    const obs = [g.observaciones, a && a.observaciones].filter(Boolean).join("\n").split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const obs = [
+      a && a.tipo_muestra ? `Tipo de muestra y preparación: ${a.tipo_muestra}` : "",
+      g.observaciones,
+      a && a.observaciones
+    ].filter(Boolean).join("\n").split(/\n+/).map(s => s.trim()).filter(Boolean);
     const obsHTML = obs.length ? obs.map(o => `<div>- ${esc(o)}</div>`).join("") : `<div>-</div>`;
 
     const ptsLL = (a && a.ll_pts && a.ll_pts.length) ? `

@@ -831,6 +831,22 @@
             </div>
           </div>
 
+          <!-- LEER DATOS DESDE FOTO / PDF (HUMEDAD) -->
+          <div class="form-card" id="card-hum-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">📷 Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto o PDF de la libreta de pesadas de humedad. El sistema lee las masas de cápsulas y suelos, rellena la tabla y calcula automáticamente.</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="hum-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-hum-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="hum-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="hum-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
+
           <!-- Cantidad de muestras -->
           <div class="form-card">
             <div class="card-head">
@@ -1523,12 +1539,24 @@
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
                     name="granu-metodo" value="a-simple"> Tamizado Simple — 1 columna (T.M. &lt; 3/4")</label>
                 <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio"
-                    name="granu-metodo" value="a-compuesto" checked> Tamizado Compuesto — 2 columnas (T.M. &gt; 3/4")</label>
+                    name="granu-metodo" value="a-compuesto" checked> Tamizado Compuesto (T.M. &gt; 3/4")</label>
               </div>
             </div>
 
-            <!-- Compuesto siempre usa 2 columnas (campo oculto fijo) -->
-            <input type="radio" name="granu-comp-cols" value="2" checked hidden>
+            <!-- Modalidad cuando es Compuesto: 2 columnas o 1 columna -->
+            <div class="form-group" id="card-granu-comp-modo" style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border-color);">
+              <label style="font-size:0.82rem; font-weight:700; color:var(--primary);">Modalidad del Tamizado Compuesto:</label>
+              <div style="display:flex; gap:1.2rem; flex-wrap:wrap; margin-top:0.3rem; font-size:0.85rem;">
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                  <input type="radio" name="granu-comp-cols" value="2" checked>
+                  <span><strong>2 columnas</strong> (M-1 gruesa + M-2 fina, con factor K)</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                  <input type="radio" name="granu-comp-cols" value="1">
+                  <span><strong>1 columna</strong> (masa retenida consolidada)</span>
+                </label>
+              </div>
+            </div>
           </div>
 
           <!-- CONTROL DE SECADO -->
@@ -1862,12 +1890,45 @@
       <div class="two-columns-layout">
         <div class="col-inputs" id="att-form-fields">
 
+          <!-- LEER DATOS DESDE FOTO / PDF (ATTERBERG) -->
+          <div class="form-card" id="card-att-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">📷 Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto o PDF del formato de Límites de Atterberg. La IA detecta golpes, recipientes y pesadas de Límite Líquido y Plástico.</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="att-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-att-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="att-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="att-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
+
           <div class="form-card">
             <label style="display:flex; align-items:center; gap:0.6rem; cursor:pointer; font-weight:600;">
               <input type="checkbox" id="att-np"> Suelo No Plástico (NP)
             </label>
             <p class="field-hint" style="margin-top:0.4rem;">Márcalo si el suelo no pudo rolarse a 3 mm o no cerró la
               ranura: LL, LP, IP y LC se reportan como NP.</p>
+          </div>
+
+          <!-- Condiciones y Tipo de Muestra -->
+          <div class="form-card" id="card-att-tipo-muestra">
+            <div class="card-head">
+              <h4 class="card-head-title">Condiciones y Tipo de Muestra</h4>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="att-tipo-muestra">Tipo de Muestra / Preparación</label>
+                <input type="text" id="att-tipo-muestra" class="input-control" value="Secado al aire, tamizado por malla N°40" placeholder="Ej. Secado al aire, tamizado por malla N°40">
+              </div>
+              <div class="form-group">
+                <label for="att-metodo-ensayo">Método de Ensayo (ASTM D4318)</label>
+                <input type="text" id="att-metodo-ensayo" class="input-control" value="Método A — Multipunto con Copa de Casagrande" readonly>
+              </div>
+            </div>
           </div>
 
           <div class="form-card">
@@ -1880,11 +1941,13 @@
               <table class="data-table input-table">
                 <thead>
                   <tr>
-                    <th style="width:45px;">N.°</th>
-                    <th>N.° de golpes</th>
-                    <th>Recipiente + suelo húmedo (g)</th>
-                    <th>Recipiente + suelo seco (g)</th>
-                    <th>Recipiente (g)</th>
+                    <th style="width:38px;">N.°</th>
+                    <th style="width:85px;">Recipiente N.°</th>
+                    <th style="width:95px;">Intervalo</th>
+                    <th style="width:85px;">N.° de golpes</th>
+                    <th>Cápsula + suelo húmedo (g)</th>
+                    <th>Cápsula + suelo seco (g)</th>
+                    <th>Recipiente / Cápsula (g)</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-att-ll-inputs"></tbody>
@@ -1901,10 +1964,11 @@
               <table class="data-table input-table">
                 <thead>
                   <tr>
-                    <th style="width:45px;">N.°</th>
-                    <th>Recipiente + suelo húmedo (g)</th>
-                    <th>Recipiente + suelo seco (g)</th>
-                    <th>Recipiente (g)</th>
+                    <th style="width:38px;">N.°</th>
+                    <th style="width:95px;">Recipiente N.°</th>
+                    <th>Cápsula + suelo húmedo (g)</th>
+                    <th>Cápsula + suelo seco (g)</th>
+                    <th>Recipiente / Cápsula (g)</th>
                   </tr>
                 </thead>
                 <tbody id="tbody-att-lp-inputs"></tbody>
@@ -2239,6 +2303,22 @@
 
       <div class="two-columns-layout">
         <div class="col-inputs">
+
+          <!-- LEER DATOS DESDE FOTO / PDF (PROCTOR) -->
+          <div class="form-card" id="card-pro-lector">
+            <div class="card-head">
+              <h4 class="card-head-title">📷 Leer datos desde foto o PDF</h4>
+            </div>
+            <p class="field-hint">Sube una foto o PDF de la hoja de ensayo Proctor. La IA extrae volumen del molde, masa húmeda y pesadas de humedad de cada punto.</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="pro-lector-file" accept="image/*,application/pdf" style="display:none;">
+              <button class="btn btn-primary" id="btn-pro-lector" type="button"><span>Subir foto / PDF</span></button>
+              <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; cursor:pointer;">
+                <input type="checkbox" id="pro-lector-autocalc" checked> Calcular al terminar
+              </label>
+            </div>
+            <div id="pro-lector-estado" class="field-hint" style="margin-top:0.6rem;"></div>
+          </div>
 
           <div class="form-card">
             <div class="card-head">
