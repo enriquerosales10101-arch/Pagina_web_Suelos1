@@ -62,9 +62,9 @@
       fEjecucion: x.fEjecucion || fechaDMY(enc.fecha),
       fEmision: p.fecha,
       ensayado: enc.tecnico || p.ensayado,
-      firmante: x.firmante || (p.ensayado && p.ensayado !== "Ing. Laboratorista" ? p.ensayado : "Dr. Ing. Zenón Aguilar B."),
-      cargo: x.cargo || "Gerente Técnico",
-      cip: x.cip || "040684"
+      firmante: x.firmante || "",
+      cargo: x.cargo || "Encargado del laboratorio",
+      cip: x.cip || ""
     };
   }
 
@@ -146,7 +146,7 @@
         <div style="border-bottom:0.4mm solid #000;font-weight:bold;text-align:center;padding-bottom:1mm;">Autorizado por</div>
         <div style="height:12mm;"></div>
         <div style="width:78%;margin:0 auto;border-top:0.4mm solid #000;text-align:center;padding-top:1mm;font-size:7.8pt;">
-          ${vacio(d.firmante)}<br>${d.cip ? "CIP: " + esc(d.cip) + "<br>" : ""}<b><i>${esc(d.cargo || "Responsable del Laboratorio")}</i></b>
+          ${d.firmante && String(d.firmante).trim() ? esc(String(d.firmante).trim()) + "<br>" : ""}${d.cip ? "CIP: " + esc(d.cip) + "<br>" : ""}<b><i>${esc(d.cargo || "Encargado del laboratorio")}</i></b>
         </div>
       </td></tr></table>`;
   }
