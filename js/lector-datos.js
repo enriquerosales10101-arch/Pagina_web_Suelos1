@@ -77,7 +77,7 @@
     const cantEl = $("hum-cant");
     if (cantEl && filas.length !== parseInt(cantEl.value)) {
       cantEl.value = String(Math.min(10, Math.max(1, filas.length)));
-      if (typeof renderHumedadInputs === "function") renderHumedadInputs();
+      if (typeof renderHumedadTable === "function") renderHumedadTable();
     }
     filas.forEach((f, idx) => {
       const i = f.num || (idx + 1);
@@ -124,6 +124,7 @@
     let n = 0;
     const cuenta = ok => { if (ok) n++; };
     cuenta(setVal("pro-vol", d.volumen_molde));
+    cuenta(setVal("pro-molde", d.peso_molde));
     (d.puntos || []).forEach((p, idx) => {
       const i = p.num || (idx + 1);
       cuenta(setVal(`pro-${i}-msh`, p.msh));
@@ -148,7 +149,7 @@
       estado("Procesando imagen con IA… (esto puede tardar unos segundos)");
       let payload;
       if (file.type === "application/pdf") {
-        if (file.size > 4 * 1024 * 1024) throw new Error("El PDF supera 4 MB. Sube una foto o comprime el documento.");
+        if (file.size > 3 * 1024 * 1024) throw new Error("El PDF supera 3 MB. Sube una foto o comprime el documento.");
         payload = { data: await aBase64(file), mediaType: "application/pdf", tipoEnsayo };
       } else {
         const prep = await prepararImagen(file);
@@ -160,7 +161,13 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload)
       });
-      const d = await r.json();
+      let d;
+      try { d = await r.json(); }
+      catch (_) {
+        throw new Error(r.status === 413
+          ? "El archivo es demasiado grande para enviarlo. Usa una foto más liviana o un PDF menor a 3 MB."
+          : `El servidor respondió con un error inesperado (código ${r.status}). Intenta de nuevo.`);
+      }
       if (!r.ok) throw new Error(d.error || "No se pudo interpretar la hoja de laboratorio.");
 
       let n = 0;

@@ -53,13 +53,15 @@ Devuelve ÚNICAMENTE un objeto JSON (sin texto adicional ni markdown) con esta f
 {
   "tipo": "proctor",
   "volumen_molde": 944.0,
+  "peso_molde": 4178.0,
   "puntos": [
-    { "num": 1, "msh": 1814.8, "tarro": 50.0, "tsh": 158.0, "tss": 150.0 }
+    { "num": 1, "msh": 5992.8, "tarro": 50.0, "tsh": 158.0, "tss": 150.0 }
   ]
 }
 Donde:
 - "volumen_molde": volumen del molde en cm³ (generalmente 944 o 2124)
-- "msh": masa de suelo húmedo compactado (o molde+suelo menos molde) en gramos
+- "peso_molde": masa del molde vacío en gramos
+- "msh": masa del MOLDE + suelo húmedo compactado en gramos (NO restes el molde; copia el valor tal como está en la hoja)
 - "tarro": masa de la tara / cápsula para humedad en gramos
 - "tsh": masa de tara + suelo húmedo en gramos
 - "tss": masa de tara + suelo seco en gramos`;
@@ -72,7 +74,7 @@ Detecta de qué ensayo se trata y extrae SOLO lo que se vea escrito; usa null si
 Si es GRANULOMETRÍA (ASTM D6913):
 {
   "tipo": "granu",
-  "metodo": "a-simple" | "a-compuesto" | "b-simple" | null,
+  "metodo": "a-simple" | "a-compuesto" | null,
   "columnas": "1" | "2" | null,
   "encabezado": {"informe":null,"calicata":null,"muestra":null,"profundidad":null,"fecha":"AAAA-MM-DD o null","tecnico":null,"horno":null,"balanza":null,"masa-total":null,"masa-gruesa":null,"masa-fina":null},
   "secado": {"g1":null,"g2":null,"g3":null,"f1":null,"f2":null,"f3":null},
@@ -101,7 +103,8 @@ Si es PROCTOR (ASTM D698 / D1557):
 {
   "tipo": "proctor",
   "volumen_molde": 944.0,
-  "puntos": [{ "num": 1, "msh": 1814.8, "tarro": 50.0, "tsh": 158.0, "tss": 150.0 }]
+  "peso_molde": 4178.0,
+  "puntos": [{ "num": 1, "msh": 5992.8, "tarro": 50.0, "tsh": 158.0, "tss": 150.0 }]
 }`;
 }
 
@@ -126,7 +129,7 @@ module.exports = async (req, res) => {
     // Opción 1: Gemini API si la clave está disponible
     if (geminiKey) {
       const mime = mediaType === "application/pdf" ? "application/pdf" : mediaType;
-      const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+      const model = process.env.GEMINI_MODEL || "gemini-3.5-flash";
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
 
       const resp = await fetch(url, {
@@ -171,7 +174,7 @@ module.exports = async (req, res) => {
           "content-type": "application/json"
         },
         body: JSON.stringify({
-          model: process.env.ANTHROPIC_MODEL || "claude-3-5-sonnet-20241022",
+          model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
           max_tokens: 3000,
           messages: [{ role: "user", content: [bloque, { type: "text", text: promptText }] }]
         })
